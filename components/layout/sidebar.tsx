@@ -1,32 +1,48 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { useRouter, usePathname } from "next/navigation";
 
 export default function Sidebar() {
   const router = useRouter();
+  const pathname = usePathname();
 
-  const handleLogout = () => {
-    auth.logout();
-    router.push("/login");
-  };
+  const linkClass = (path: string) =>
+    `block px-4 py-2 rounded-lg cursor-pointer ${
+      pathname === path
+        ? "bg-blue-600 text-white"
+        : "text-gray-300 hover:bg-gray-800"
+    }`;
 
   return (
-    <aside className="w-64 bg-black text-white p-4">
-      <h2 className="text-lg font-bold mb-6">
-        CRM
-      </h2>
+    <aside className="w-64 bg-black text-white p-4 flex flex-col justify-between">
+      <div>
+        <h2 className="text-xl font-bold mb-6">
+          Lion Heart
+        </h2>
 
-      <nav className="space-y-2">
-        <div>Dashboard</div>
-        <div>Clientes</div>
-        <div>Cartera</div>
-        <div>Pagos</div>
-      </nav>
+        <nav className="space-y-2">
+          <div
+            onClick={() => router.push("/clientes")}
+            className={linkClass("/clientes")}
+          >
+            Clientes
+          </div>
+
+          <div
+            onClick={() => router.push("/deudas")}
+            className={linkClass("/deudas")}
+          >
+            Deudas
+          </div>
+        </nav>
+      </div>
 
       <button
-        onClick={handleLogout}
-        className="mt-6 text-sm bg-white text-black px-3 py-1 rounded"
+        onClick={() => {
+          localStorage.removeItem("user");
+          router.push("/login");
+        }}
+        className="mt-6 bg-red-600 py-2 rounded-lg hover:bg-red-700"
       >
         Cerrar sesión
       </button>

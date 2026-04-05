@@ -1,31 +1,63 @@
+import { supabase } from "@/lib/supabase";
 import { Cliente } from "@/types/cliente";
-
-let clientes: Cliente[] = [];
 
 export const clienteService = {
   getAll: async (): Promise<Cliente[]> => {
-    return clientes;
+    const { data, error } = await supabase
+      .from("clientes")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+  console.error(error);
+  throw new Error(error.message);
+}
+
+    return data as Cliente[];
   },
 
   create: async (data: Omit<Cliente, "id" | "createdAt">) => {
-    const newCliente: Cliente = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      ...data,
-    };
+    const { data: newCliente, error } = await supabase
+      .from("clientes")
+      .insert([
+        {
+          nombre: data.nombre,
+          telefono: data.telefono,
+          email: data.email,
+        },
+      ])
+      .select()
+      .single();
 
-    clientes.push(newCliente);
+    if (error) {
+  console.error(error);
+  throw new Error(error.message);
+}
 
     return newCliente;
   },
 
   delete: async (id: string) => {
-    clientes = clientes.filter((c) => c.id !== id);
- },
+    const { error } = await supabase
+      .from("clientes")
+      .delete()
+      .eq("id", id);
 
-    update: async (id: string, data: Partial<Cliente>) => {
-    clientes = clientes.map((c) =>
-        c.id === id ? { ...c, ...data } : c
-    );
-},
+    if (error) {
+  console.error(error);
+  throw new Error(error.message);
+}
+  },
+
+  update: async (id: string, data: Partial<Cliente>) => {
+    const { error } = await supabase
+      .from("clientes")
+      .update(data)
+      .eq("id", id);
+
+    if (error) {
+  console.error(error);
+  throw new Error(error.message);
+}
+  },
 };

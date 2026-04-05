@@ -54,7 +54,7 @@ export default function LoginPage() {
 
         <button
           type="submit"
-          className="w-full bg-black text-white py-2 rounded-lg hover:opacity-90 transition"
+          className="w-full bg-blue-600 hover:bg-blue-700"
         >
           Entrar
         </button>

@@ -54,7 +54,7 @@ export default function ClientesPage() {
         <input
         type="text"
         placeholder="Buscar por nombre o teléfono..."
-        className="mb-4 w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-black"
+        className="mb-4 w-full border p-2 rounded"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         />
