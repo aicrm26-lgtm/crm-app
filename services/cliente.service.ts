@@ -16,26 +16,38 @@ export const clienteService = {
     return data as Cliente[];
   },
 
-  create: async (data: Omit<Cliente, "id" | "createdAt">) => {
-    const { data: newCliente, error } = await supabase
-      .from("clientes")
-      .insert([
-        {
-          nombre: data.nombre,
-          telefono: data.telefono,
-          email: data.email,
-        },
-      ])
-      .select()
-      .single();
+  create: async (data: any) => {
+  const { data: newCliente, error } = await supabase
+    .from("clientes")
+    .insert([{
+      nombre: data.nombre,
+      telefono: data.telefono,
+      email: data.email,
+      direccion: data.direccion,
+      documento_frontal_url: data.documento_frontal_url,
+      documento_trasero_url: data.documento_trasero_url,
+    }])
+    .select()
+    .single();
 
-    if (error) {
-  console.error(error);
-  throw new Error(error.message);
+  if (error) {
+  console.error("SUPABASE ERROR:", error);
+  throw error;
 }
 
-    return newCliente;
-  },
+  // 🔥 guardar referencias
+  if (data.referencias) {
+    const referenciasInsert = data.referencias.map((ref: any) => ({
+      cliente_id: newCliente.id,
+      nombre: ref.nombre,
+      telefono: ref.telefono,
+    }));
+
+    await supabase.from("referencias").insert(referenciasInsert);
+  }
+
+  return newCliente;
+},
 
   delete: async (id: string) => {
     const { error } = await supabase

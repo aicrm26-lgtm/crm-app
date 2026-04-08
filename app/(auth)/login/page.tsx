@@ -24,8 +24,8 @@ export default function LoginPage() {
 };
 
   return (
-    <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-md">
-      <h1 className="text-2xl font-bold text-center mb-6">
+    <div className="w-full max-w-md bg-[#020617] p-8 rounded-2xl border border-blue-900 neon-glow">
+      <h1 className="text-2xl font-bold text-center mb-6 text-blue-400">
         Lion Heart Capital
       </h1>
 
@@ -34,7 +34,7 @@ export default function LoginPage() {
           <label className="text-sm font-medium">Correo</label>
           <input
             type="email"
-            className="w-full mt-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full mt-1 p-2 rounded-lg input-neon"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -45,7 +45,7 @@ export default function LoginPage() {
           <label className="text-sm font-medium">Contraseña</label>
           <input
             type="password"
-            className="w-full mt-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full mt-1 p-2 rounded-lg input-neon"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -54,7 +54,7 @@ export default function LoginPage() {
 
         <button
           type="submit"
-          className="w-full bg-blue-600 hover:bg-blue-700"
+          className="w-full py-2 rounded-lg btn-neon"
         >
           Entrar
         </button>

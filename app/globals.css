@@ -24,3 +24,44 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 🌌 FONDO GLOBAL */
+body {
+  background: radial-gradient(circle at top, #0f172a, #020617);
+  color: #e2e8f0;
+}
+
+/* ✨ GLOW AZUL */
+.neon-glow {
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5),
+              0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+/* 🔵 INPUTS NEON */
+.input-neon {
+  background: #020617;
+  border: 1px solid #334155;
+  color: #f8fafc;
+}
+
+.input-neon::placeholder {
+  color: #000000;
+}
+
+.input-neon:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 8px #3b82f6;
+}
+
+/* 🔘 BOTONES */
+.btn-neon {
+  background: #2563eb;
+  color: white;
+  transition: all 0.2s ease;
+}
+
+.btn-neon:hover {
+  background: #1d4ed8;
+  box-shadow: 0 0 10px #3b82f6;
+}

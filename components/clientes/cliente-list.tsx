@@ -12,9 +12,9 @@ export default function ClienteList({
   onDelete,
 }: Props) {
   return (
-    <div className="bg-white rounded shadow overflow-hidden">
+    <div className="bg-[#020617] border border-blue-900 text-white rounded shadow overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-gray-100 text-left">
+        <thead className="bg-[#0f172a] text-left">
           <tr>
             <th className="p-3">Nombre</th>
             <th className="p-3">Teléfono</th>

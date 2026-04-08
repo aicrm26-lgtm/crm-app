@@ -61,17 +61,17 @@ export default function DeudasPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">
-        Deudas
+      <h1 className="text-4xl font-bold mb-4 text-black">
+        Ventas
       </h1>
 
       {/* FORM */}
       <form
         onSubmit={handleCreate}
-        className="bg-white p-4 rounded shadow mb-6 space-y-3"
+        className="bg-[#020617] border border-blue-900 p-4 rounded-xl mb-6 space-y-3 text-white"
       >
         <select
-          className="w-full border p-2 rounded"
+          className="w-full p-2 rounded input-neon"
           value={clienteId}
           onChange={(e) => setClienteId(e.target.value)}
           required
@@ -87,22 +87,25 @@ export default function DeudasPage() {
         <input
           type="number"
           placeholder="Monto"
-          className="w-full border p-2 rounded"
+          className="w-full p-2 rounded input-neon"
           value={monto}
           onChange={(e) => setMonto(e.target.value)}
           required
         />
 
-        <button className="bg-black text-white px-4 py-2 rounded">
-          Crear deuda
+        <button className="btn-neon px-4 py-2 rounded">
+          Crear venta
         </button>
       </form>
 
       {/* LISTA */}
-      <div className="bg-white rounded shadow overflow-hidden">
+      <div className="bg-[#020617] border border-blue-900 rounded-xl shadow overflow-hidden">
+        <h1 className="text-4xl font-bold mb-4 text-white">
+        Deudas
+      </h1>
         <table className="w-full text-sm">
-          <thead className="bg-gray-100 text-left">
-            <tr>
+          <thead className="bg-[#0f172a] text-gray-300">
+            <tr className="border-t border-blue-900 hover:bg-[#0f172a]">
               <th className="p-3">Cliente</th>
               <th className="p-3">Monto</th>
               <th className="p-3">Saldo</th>
@@ -113,7 +116,7 @@ export default function DeudasPage() {
 
           <tbody>
             {deudas.length === 0 ? (
-              <tr>
+              <tr className="border-t border-blue-900 hover:bg-[#0f172a]">
                 <td colSpan={4} className="p-4 text-center text-gray-500">
                   No hay deudas
                 </td>
