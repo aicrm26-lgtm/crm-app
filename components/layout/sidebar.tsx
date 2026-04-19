@@ -1,10 +1,13 @@
 "use client";
 
+import { supabase } from "@/lib/supabase";
 import { useRouter, usePathname } from "next/navigation";
+import { useUser } from "@/hooks/useUser";
 
 export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  const user = useUser();
 
   const linkClass = (path: string) =>
     `block px-4 py-2 rounded-lg cursor-pointer ${
@@ -19,8 +22,12 @@ export default function Sidebar() {
         <h2 className="text-xl font-bold mb-6">
           Lion Heart
         </h2>
+        <p className="text-xs mb-4 text-gray-500">
+          Rol: {user?.perfil?.rol || "cargando..."}
+        </p>
 
         <nav className="space-y-2">
+
           <div
             onClick={() => router.push("/clientes")}
             className={linkClass("/clientes")}
@@ -29,17 +36,73 @@ export default function Sidebar() {
           </div>
 
           <div
-            onClick={() => router.push("/deudas")}
-            className={linkClass("/deudas")}
+            onClick={() => router.push("/productos")}
+            className={linkClass("/productos")}
           >
-            Deudas
+            Inventario
           </div>
+
+          <div
+            onClick={() => router.push("/ventas")}
+            className={linkClass("/ventas")}
+          >
+            Panel de ventas
+          </div>
+
+          {/* 🔥 SOLO ADMIN */}
+          {user?.perfil?.rol === "admin" && (
+            <>
+              <div
+                onClick={() => router.push("/deudas")}
+                className={linkClass("/deudas")}
+              >
+                Deudas
+              </div>
+
+              <div
+                onClick={() => router.push("/campanas")}
+                className={linkClass("/campanas")}
+              >
+                Campañas 
+              </div>
+
+              <div
+                onClick={() => router.push("/miembros")}
+                className={linkClass("/miembros")}
+              >
+                Miembros
+              </div>
+
+              <div
+                onClick={() => router.push("/dashboard")}
+                className={linkClass("/dashboard")}
+              >
+                Dashboard
+              </div>
+
+              <div
+                onClick={() => router.push("/leads")}
+                className={linkClass("/leads")}
+              >
+                Atención
+              </div>
+
+              <div
+                onClick={() => router.push("/reportes")}
+                className={linkClass("/reportes")}
+              >
+                Reportes
+              </div>
+            </>
+          )}
+
         </nav>
+        
       </div>
 
       <button
-        onClick={() => {
-          localStorage.removeItem("user");
+        onClick={async () => {
+          await supabase.auth.signOut();
           router.push("/login");
         }}
         className="mt-6 bg-red-600 py-2 rounded-lg hover:bg-red-700 hover:shadow-lg"

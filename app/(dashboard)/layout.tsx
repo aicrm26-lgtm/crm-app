@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { auth } from "@/lib/auth";
 import Sidebar from "@/components/layout/sidebar";
+import { supabase } from "@/lib/supabase";
 
 export default function DashboardLayout({
   children,
@@ -12,25 +12,25 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
 
-    const handleLogout = () => {
-    auth.logout();
-    router.push("/login");
-    };
   useEffect(() => {
-  const user = auth.getUser();
+    const check = async () => {
+      const { data } = await supabase.auth.getUser();
 
-  if (!user) {
-    router.push("/login");
-  }
-}, [router]);
+      if (!data.user) {
+        router.replace("/login");
+      }
+    };
+
+    check();
+  }, []);
 
   return (
     <div className="flex min-h-screen">
-    <Sidebar />
+      <Sidebar />
 
-    <main className="flex-1 bg-gray-100 p-6">
+      <main className="flex-1 p-6 bg-transparent">
         {children}
-    </main>
+      </main>
     </div>
   );
 }

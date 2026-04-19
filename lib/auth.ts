@@ -1,14 +1,18 @@
-export const auth = {
-  login: (user: any) => {
-    localStorage.setItem("user", JSON.stringify(user));
-  },
+import { supabase } from "@/lib/supabase";
 
-  logout: () => {
-    localStorage.removeItem("user");
-  },
+export const getCurrentUser = async () => {
+  const { data: authData } = await supabase.auth.getUser();
 
-  getUser: () => {
-    const user = localStorage.getItem("user");
-    return user ? JSON.parse(user) : null;
-  },
+  if (!authData.user) return null;
+
+  const { data: perfil } = await supabase
+    .from("usuarios")
+    .select("*")
+    .eq("id", authData.user.id)
+    .single();
+
+  return {
+    ...authData.user,
+    perfil,
+  };
 };

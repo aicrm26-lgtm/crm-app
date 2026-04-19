@@ -1,6 +1,5 @@
 import { supabase } from "@/lib/supabase";
 import { Pago } from "@/types/pago";
-import { deudaService } from "./deuda.service";
 
 export const pagoService = {
   getAll: async (): Promise<Pago[]> => {
@@ -15,24 +14,22 @@ export const pagoService = {
   },
 
   create: async (data: {
-    deudaId: string;
-    monto: number;
-    fecha: string;
-  }) => {
-    // 1. guardar pago
-    const { error } = await supabase
-      .from("pagos")
-      .insert([
-        {
-          deuda_id: data.deudaId,
-          monto: data.monto,
-          fecha: data.fecha,
-        },
-      ]);
+  cuotaId: string;
+  ventaId: string;
+  monto: number;
+  metodo: string;
+}) => {
+  const { error } = await supabase
+    .from("pagos")
+    .insert([
+      {
+        cuota_id: data.cuotaId,
+        venta_id: data.ventaId,
+        monto: data.monto,
+        metodo: data.metodo,
+      },
+    ]);
 
-    if (error) throw error;
-
-    // 2. actualizar deuda
-    await deudaService.applyPago(data.deudaId, data.monto);
-  },
+  if (error) throw error;
+}
 };

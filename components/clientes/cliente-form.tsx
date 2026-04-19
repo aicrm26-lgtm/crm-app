@@ -13,6 +13,7 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
   const [direccion, setDireccion] = useState("");
+  const [cedula, setCedula] = useState("");
 
   const [ref1Nombre, setRef1Nombre] = useState("");
   const [ref1Telefono, setRef1Telefono] = useState("");
@@ -30,6 +31,7 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
       setTelefono(editingCliente.telefono);
       setEmail(editingCliente.email || "");
       setDireccion(editingCliente.direccion || "");
+      setCedula(editingCliente.cedula || "");
     }
   }, [editingCliente]);
 
@@ -64,6 +66,7 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
     }
 
     onSubmit({
+      cedula,
       nombre,
       telefono,
       email,
@@ -98,6 +101,12 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
     <form className="bg-[#020617] border border-blue-900 text-white p-4 rounded shadow mb-6 space-y-3" onSubmit={handleSubmit}>
       {/* 👤 DATOS PERSONALES */}
     <h3 className="font-bold text-lg">👤 Datos personales</h3>
+
+  
+       
+        <input className="w-full border p-2 rounded" placeholder="Cedula" value={cedula}
+          onChange={(e) => setCedula(e.target.value)} required/>
+     
       <input placeholder="Nombre" className="w-full border p-2 rounded"
         value={nombre} onChange={(e) => setNombre(e.target.value)} required />
 

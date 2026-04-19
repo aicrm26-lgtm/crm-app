@@ -1,0 +1,74 @@
+import { supabase } from "@/lib/supabase";
+import { VentaPayload } from "@/types/venta";
+
+export const ventaService = {
+  async create(data: VentaPayload) {
+    try {
+      // 🟣 1. Crear venta
+      const { data: venta, error: ventaError } = await supabase
+        .from("ventas")
+        .insert([
+          {
+            cliente_id: data.clienteId,
+            tipo: data.tipo,
+            total: data.total,
+            saldo: data.tipo === "credito" ? data.total : 0,
+            estado: "pendiente",
+          },
+        ])
+        .select()
+        .single();
+
+      if (ventaError) throw ventaError;
+
+      // 🔵 2. Insertar items
+      const items = data.items.map((item) => ({
+        venta_id: venta.id,
+        producto_id: item.producto_id,
+        cantidad: item.cantidad,
+        precio: item.precio,
+      }));
+
+      const { error: itemsError } = await supabase
+        .from("venta_items")
+        .insert(items);
+
+      if (itemsError) throw itemsError;
+
+      // 🟢 3. Si es crédito → crear cuotas
+            if (data.tipo === "credito" && data.cuotas) {
+            const cuotas = [];
+            const hoy = new Date();
+
+            for (let i = 0; i < data.cuotas; i++) {
+                let fecha = new Date(hoy);
+
+                if (data.frecuencia === "quincenal") {
+                    fecha.setDate(fecha.getDate() + i * 15);
+                } else {
+                    fecha.setMonth(fecha.getMonth() + i);
+                }
+
+                cuotas.push({
+                    venta_id: venta.id,
+                    numero: i + 1,
+                    monto: data.valorCuota,
+                    fecha_vencimiento: fecha.toISOString(),
+                    estado: "pendiente",
+                });
+                }
+
+            const { error: cuotasError } = await supabase
+                .from("cuotas")
+                .insert(cuotas);
+
+            if (cuotasError) throw cuotasError;
+            }
+
+      return venta;
+    } catch (error) {
+      console.error("Error creando venta:", error);
+      throw error;
+    }
+  },
+};

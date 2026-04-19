@@ -1,16 +1,16 @@
-export interface Deuda {
+export interface Cuota {
   id: string;
-  cliente_id: string;
-
+  venta_id: string;
+  numero: number;
   monto: number;
-  saldo: number;
-
-  fecha: string;
-  fechaVencimiento?: string;
-
+  fecha_vencimiento: string;
   estado: "pendiente" | "pagado";
+}
 
-  descripcion?: string;
-
-  createdAt: string;
+export interface VentaDeuda {
+  id: string;
+  cliente_nombre: string;
+  total: number;
+  saldo: number;
+  cuotas: Cuota[];
 }

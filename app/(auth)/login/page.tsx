@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -10,18 +10,39 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
 
-  const user = {
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
-    role: "admin",
+    password,
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  const user = data.user;
+
+  // 🔥 verificar si existe en tabla usuarios
+  const { data: perfil } = await supabase
+    .from("usuarios")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  // 🔥 si no existe, lo creamos
+  if (!perfil) {
+    await supabase.from("usuarios").insert({
+      id: user.id,
+      nombre: user.email,
+      rol: "admin", // luego esto será dinámico
+    });
+  }
+
+  router.push("/clientes");
   };
-
-  auth.login(user);
-
-  router.push("/");
-};
 
   return (
     <div className="w-full max-w-md bg-[#020617] p-8 rounded-2xl border border-blue-900 neon-glow">
