@@ -9,7 +9,7 @@ import ClienteForm from "@/components/clientes/cliente-form";
 import VentaProductos from "@/components/ventas/venta-productos";
 import VentaCarrito from "@/components/ventas/venta-carrito";
 import VentaCuotas from "@/components/ventas/venta-cuotas";
-import { ventaService } from "@/services/venta.service";
+import { ventaService } from "@/services/factura.service";
 
 export default function VentasPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -25,10 +25,12 @@ export default function VentasPage() {
   const [showCredito, setShowCredito] = useState(false);
 
   const filteredClientes = clienteSearch
-    ? clientes.filter((c: Cliente) =>
-        c.nombre.toLowerCase().includes(clienteSearch.toLowerCase())
-        )
-    : [];
+  ? clientes.filter((c: Cliente) =>
+      c.nombre.toLowerCase().includes(clienteSearch.toLowerCase()) ||
+      c.telefono.includes(clienteSearch) ||
+      (c.cedula || "").includes(clienteSearch)
+    )
+  : [];
 
   useEffect(() => {
     load();
@@ -65,13 +67,13 @@ export default function VentasPage() {
 
   return (
     <div className="p-6 text-white space-y-4">
-      <h1 className="text-3xl font-bold">Ventas</h1>
+      <h1 className="text-3xl font-bold">Nueva Factura</h1>
 
       <div>
   <h2 className="font-bold mb-2">Cliente</h2>
 
   <input
-    placeholder="Buscar cliente..."
+    placeholder="Buscar cliente por nombre, cédula o teléfono..."
     className="input-neon w-full p-2 rounded mb-2"
     value={clienteSearch}
     onChange={(e) => setClienteSearch(e.target.value)}
@@ -167,7 +169,7 @@ export default function VentasPage() {
         setShowCredito(true);
       } else {
         try {
-          await ventaService.create({
+          const venta = await ventaService.create({
             clienteId,
             tipo: "contado",
             total,
@@ -177,6 +179,7 @@ export default function VentasPage() {
               precio: i.precio,
             })),
           });
+          alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
 
           setClienteId("");
           setTipo("");
@@ -198,7 +201,7 @@ export default function VentasPage() {
     onClose={() => setShowCredito(false)}
     onConfirm={async (data) => {
   try {
-    await ventaService.create({
+    const venta = await ventaService.create({
       clienteId,
       tipo: tipo as "contado" | "credito",
       total,
@@ -209,6 +212,7 @@ export default function VentasPage() {
       })),
       ...data,
     });
+    alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
 
     // limpiar estado
     setClienteId("");
@@ -217,7 +221,6 @@ export default function VentasPage() {
     setClienteSearch("");
     setShowCredito(false);
 
-    alert("Venta creada correctamente ✅");
   } catch (error) {
     console.error(error);
     alert("Error creando venta ❌");

@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { campanaService } from "@/services/campana.service";
 import CampanaForm from "@/components/campanas/campana-form";
@@ -8,7 +7,8 @@ import { Campana } from "@/types/campana";
 import ClientesImpactados from "@/components/campanas/clientes-impactados";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
-import LeadCard from "@/components/leads/LeadCard";
+import DeudaDetalleModal from "@/components/deudas/deuda-detalle-modal";
+
 
 
 export default function CampanasPage() {
@@ -26,17 +26,20 @@ export default function CampanasPage() {
   const count = await campanaService.getClientesConDeudaCount();
   setClientesImpactados(count);
   };
+  const [clientesSeleccionados, setClientesSeleccionados] = useState<string[]>([]);
 
   const load = async () => {
     const data = await campanaService.getAll();
     setCampanas(data);
   };
 
+  const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);
+
   useEffect(() => {
   if (!user) return;
 
   if (user.perfil?.rol !== "admin") {
-    router.replace("/ventas");
+    router.replace("/facturas");
   }
   }, [user]);
 
@@ -54,7 +57,7 @@ export default function CampanasPage() {
   };
 
   const handleEnviar = async (id: string) => {
-    await campanaService.enviar(id);
+    await campanaService.enviar(id, clientesSeleccionados);
     load();
     
   };
@@ -63,7 +66,19 @@ export default function CampanasPage() {
     <div className="space-y-6">
 
       {/* 1. Crear campaña */}
-      <CampanaForm onCreate={handleCreate} />
+
+      {detalle.length > 0 && (
+        <ClientesImpactados
+          data={detalle}
+          onVerDetalle={(id) => {
+            const venta = detalle.find((v) => v.id === id);
+            setVentaSeleccionada(venta);
+          }}
+          onSeleccionarClientes={(ids) => {
+            setClientesSeleccionados(ids);
+          }}
+        />
+      )}
 
       {/* 2. Vista previa (impacto) */}
       <div className="border border-yellow-500 p-3 rounded">
@@ -73,8 +88,17 @@ export default function CampanasPage() {
         </p>
       </div>
 
-      {detalle.length > 0 && (
-        <ClientesImpactados data={detalle} />
+      <CampanaForm 
+      onCreate={handleCreate}
+      clientesSeleccionados={clientesSeleccionados}      
+      />      
+
+      {ventaSeleccionada && (
+        <DeudaDetalleModal
+          venta={ventaSeleccionada}
+          onClose={() => setVentaSeleccionada(null)}
+          onAbonar={() => {}}
+        />
       )}
       {/* 3. Historial */}
       <CampanaList campanas={campanas} onEnviar={handleEnviar} />

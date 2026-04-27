@@ -45,7 +45,8 @@ body {
 }
 
 .input-neon::placeholder {
-  color: #000000;
+  color: #94a3b8; /* gris claro tipo Tailwind */
+  opacity: 1;
 }
 
 .input-neon:focus {

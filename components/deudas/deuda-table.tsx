@@ -13,6 +13,7 @@ export default function DeudaTable({ deudas, onVerDetalle }: Props) {
         {/* HEADER */}
         <thead className="bg-[#020617] text-gray-400">
           <tr>
+            <th className="p-3 text-left w-1/6">Factura</th>
             <th className="p-3 text-left w-1/4">Cliente</th>
             <th className="w-1/6 text-center">Debe</th>
             <th className="w-1/6 text-center">Pagado</th>
@@ -29,6 +30,10 @@ export default function DeudaTable({ deudas, onVerDetalle }: Props) {
               key={d.id}
               className="border-t border-blue-900 hover:bg-[#0f172a] transition"
             >
+              {/*Numero de factura*/}
+              <td className="p-3 text-blue-400 font-semibold">
+                {d.numero_factura}
+              </td>
               {/* cliente */}
               <td className="p-3 truncate">{d.cliente_nombre}</td>
 

@@ -42,22 +42,17 @@ export default function Sidebar() {
             Inventario
           </div>
 
-          <div
-            onClick={() => router.push("/ventas")}
-            className={linkClass("/ventas")}
-          >
-            Panel de ventas
-          </div>
+          
 
           {/* 🔥 SOLO ADMIN */}
           {user?.perfil?.rol === "admin" && (
             <>
-              <div
-                onClick={() => router.push("/deudas")}
-                className={linkClass("/deudas")}
-              >
-                Deudas
-              </div>
+             <div
+              onClick={() => router.push("/facturas")}
+              className={linkClass("/facturas")}
+            >
+              Facturas
+            </div>
 
               <div
                 onClick={() => router.push("/campanas")}

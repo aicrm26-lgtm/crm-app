@@ -16,13 +16,17 @@ export const campanaService = {
     nombre: string;
     mensaje: string;
     tipo: string;
-    canal: string; // 🔥 importante
+    canal: string;
+    clientes?: string[]
   }) {
     const { data, error } = await supabase
       .from("campanas")
       .insert({
         ...campana,
         estado: "borrador",
+        clientes: Array.isArray(campana.clientes)
+        ? campana.clientes
+        : []
       })
       .select()
       .single();
@@ -31,7 +35,7 @@ export const campanaService = {
     return data;
   },
 
-  async enviar(campanaId: string) {
+  async enviar(campanaId: string, clientesIds?: string[]) {
 
   const { data: campana } = await supabase
     .from("campanas")
@@ -39,32 +43,41 @@ export const campanaService = {
     .eq("id", campanaId)
     .single();
 
-  // 🔥 DEBUG 1
-  const { data: ventas } = await supabase
-    .from("ventas")
-    .select("cliente_id")
-    .gt("saldo", 0);
+  if (!campana) return;
 
-  console.log("VENTAS:", ventas);
+  // 1. decidir fuente de IDs
+  let ids: string[] = [];
 
-  const ids = ventas?.map(v => v.cliente_id) || [];
+  if (clientesIds && clientesIds.length > 0) {
+    ids = clientesIds;
+  } else {
+    const { data: ventas } = await supabase
+      .from("ventas")
+      .select("cliente_id")
+      .gt("saldo", 0);
 
-  console.log("IDS:", ids);
+    ids = (ventas?.map(v => v.cliente_id) || [])
+    .filter((id): id is string => typeof id === "string" && id !== "null");
+  }
 
-  // 🔥 traer clientes reales
+   if (!ids?.length) {
+    console.warn("NO HAY IDS VALIDOS");
+    return;
+  }
+
+  ids = ids.filter((id): id is string =>
+    typeof id === "string" && id !== "null"
+  );
+
+  // 2. traer clientes
   const { data: clientes } = await supabase
     .from("clientes")
     .select("id, nombre, telefono")
     .in("id", ids);
 
-  console.log("CLIENTES:", clientes);
+  if (!clientes || clientes.length === 0) return;
 
-  if (!clientes || clientes.length === 0) {
-    console.warn("NO HAY CLIENTES CON DEUDA");
-    return;
-  }
-
-  // envíos
+  // 3. envíos
   const envios = clientes.map((c) => ({
     cliente_id: c.id,
     campana_id: campanaId,
@@ -74,7 +87,7 @@ export const campanaService = {
 
   await supabase.from("envios").insert(envios);
 
-  // leads
+  // 4. leads
   const leads = clientes.map((c) => ({
     cliente_id: c.id,
     nombre: c.nombre,
@@ -84,11 +97,7 @@ export const campanaService = {
     campana_id: campanaId,
   }));
 
-  const { error: leadError } = await supabase.from("leads").insert(leads);
-
-  if (leadError) {
-    console.error("ERROR CREANDO LEADS:", leadError);
-  }
+  await supabase.from("leads").insert(leads);
 
   await supabase
     .from("campanas")
@@ -114,14 +123,28 @@ export const campanaService = {
     .from("ventas")
     .select(`
       id,
+      numero_factura,
+      total,
       saldo,
       cliente:cliente_id (
         nombre,
-        telefono
+        telefono,
+        cedula
       ),
       cuotas (
+        id,
+        numero,
         fecha_vencimiento,
-        estado
+        estado,
+        monto
+      ),
+      venta_items (
+        producto_id,
+        cantidad,
+        precio,
+        productos (
+          nombre
+        )
       )
     `)
     .gt("saldo", 0);
@@ -129,7 +152,6 @@ export const campanaService = {
   if (error) throw new Error(error.message);
 
   return data;
-  }
+}
 
-  
 };

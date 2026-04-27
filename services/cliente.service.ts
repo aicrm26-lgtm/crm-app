@@ -5,7 +5,14 @@ export const clienteService = {
   getAll: async (): Promise<Cliente[]> => {
     const { data, error } = await supabase
       .from("clientes")
-      .select("*")
+      .select(`
+          *,
+          referencias (
+            id,
+            nombre,
+            telefono
+          )
+        `)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -22,6 +29,7 @@ export const clienteService = {
     .insert([{
       nombre: data.nombre,
       telefono: data.telefono,
+      cedula: data.cedula,
       email: data.email,
       direccion: data.direccion,
       documento_frontal_url: data.documento_frontal_url,
@@ -58,18 +66,38 @@ export const clienteService = {
     if (error) {
   console.error(error);
   throw new Error(error.message);
-}
+  }
   },
 
-  update: async (id: string, data: Partial<Cliente>) => {
-    const { error } = await supabase
-      .from("clientes")
-      .update(data)
-      .eq("id", id);
+  update: async (id: string, data: any) => {
+  const { referencias, ...clienteData } = data;
 
-    if (error) {
-  console.error(error);
-  throw new Error(error.message);
-}
+  // actualizar cliente
+  const { error } = await supabase
+    .from("clientes")
+    .update(clienteData)
+    .eq("id", id);
+
+  if (error) {
+    console.error(error);
+    throw new Error(error.message);
+  }
+
+  // 🔥 borrar referencias viejas
+  await supabase
+    .from("referencias")
+    .delete()
+    .eq("cliente_id", id);
+
+  // 🔥 insertar nuevas
+  if (referencias && referencias.length > 0) {
+    const refs = referencias.map((r: any) => ({
+      cliente_id: id,
+      nombre: r.nombre,
+      telefono: r.telefono,
+    }));
+
+    await supabase.from("referencias").insert(refs);
+  }
   },
 };

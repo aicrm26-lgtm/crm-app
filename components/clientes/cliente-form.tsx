@@ -25,15 +25,31 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
   const [docTrasero, setDocTrasero] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(Date.now());
 
+  const [docFrontalUrl, setDocFrontalUrl] = useState("");
+  const [docTraseroUrl, setDocTraseroUrl] = useState("");
+
   useEffect(() => {
-    if (editingCliente) {
-      setNombre(editingCliente.nombre);
-      setTelefono(editingCliente.telefono);
-      setEmail(editingCliente.email || "");
-      setDireccion(editingCliente.direccion || "");
-      setCedula(editingCliente.cedula || "");
-    }
-  }, [editingCliente]);
+  if (editingCliente) {
+    setNombre(editingCliente.nombre);
+    setTelefono(editingCliente.telefono);
+    setEmail(editingCliente.email || "");
+    setDireccion(editingCliente.direccion || "");
+    setCedula(editingCliente.cedula || "");
+
+    //  CARGAR REFERENCIAS
+    const refs = editingCliente.referencias || [];
+
+    setRef1Nombre(refs[0]?.nombre || "");
+    setRef1Telefono(refs[0]?.telefono || "");
+    setRef2Nombre(refs[1]?.nombre || "");
+    setRef2Telefono(refs[1]?.telefono || "");
+
+    //  DOCUMENTOS
+    setDocFrontalUrl(editingCliente.documento_frontal_url || "");
+    setDocTraseroUrl(editingCliente.documento_trasero_url || "");
+
+  }
+}, [editingCliente]);
 
   const uploadFile = async (file: File) => {
     const fileName = `${Date.now()}-${file.name}`;
@@ -51,18 +67,39 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
     return publicUrl.publicUrl;
   };
 
+  const deleteFile = async (url: string) => {
+  if (!url) return;
+
+  try {
+    const path = url.split("/documentos/")[1];
+
+    if (!path) return;
+
+    await supabase.storage
+      .from("documentos")
+      .remove([path]);
+
+  } catch (err) {
+    console.error("Error eliminando archivo:", err);
+  }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    let docFrontalUrl = "";
-    let docTraseroUrl = "";
+    let nuevaFrontalUrl = docFrontalUrl;
+    let nuevaTraseroUrl = docTraseroUrl;
 
     if (docFrontal) {
-      docFrontalUrl = await uploadFile(docFrontal);
+       // borrar anterior
+        await deleteFile(docFrontalUrl);
+      // subir nuevo
+        nuevaFrontalUrl = await uploadFile(docFrontal);
     }
 
     if (docTrasero) {
-      docTraseroUrl = await uploadFile(docTrasero);
+      await deleteFile(docTraseroUrl);
+      nuevaTraseroUrl = await uploadFile(docTrasero);
     }
 
     onSubmit({
@@ -71,13 +108,13 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
       telefono,
       email,
       direccion,
-      documento_frontal_url: docFrontalUrl,
-      documento_trasero_url: docTraseroUrl,
+      documento_frontal_url: nuevaFrontalUrl,
+      documento_trasero_url: nuevaTraseroUrl,
 
       referencias: [
         { nombre: ref1Nombre, telefono: ref1Telefono },
         { nombre: ref2Nombre, telefono: ref2Telefono },
-      ],
+      ].filter(ref => ref.nombre && ref.telefono),
     });
 
     // reset
@@ -163,12 +200,18 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
   </div>
 
   {/* 👇 PREVIEW */}
-  {docFrontal && (
+  {docFrontal ? (
+  <img
+    src={URL.createObjectURL(docFrontal)}
+    className="w-32 mt-2 rounded"
+  />
+  ) : docFrontalUrl ? (
     <img
-      src={URL.createObjectURL(docFrontal)}
+      src={docFrontalUrl}
       className="w-32 mt-2 rounded"
     />
-  )}
+  ) : null}
+
 </label>
 
 {/* DOCUMENTO TRASERO */}
@@ -194,12 +237,17 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
     </div>
 
     {/* 👇 PREVIEW */}
-    {docTrasero && (
+    {docTrasero ? (
+  <img
+    src={URL.createObjectURL(docTrasero)}
+    className="w-32 mt-2 rounded"
+  />
+    ) : docTraseroUrl ? (
       <img
-        src={URL.createObjectURL(docTrasero)}
+        src={docTraseroUrl}
         className="w-32 mt-2 rounded"
       />
-    )}
+    ) : null}
   </label>
 
       <button className="bg-black text-white px-4 py-2 rounded">

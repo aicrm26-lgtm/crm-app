@@ -5,7 +5,6 @@
   import { Cliente } from "@/types/cliente";
   import ClienteForm from "@/components/clientes/cliente-form";
   import ClienteList from "@/components/clientes/cliente-list";
-  import { supabase } from "@/lib/supabase";
   import { useRouter } from "next/navigation";
   import { useUser } from "@/hooks/useUser";
 

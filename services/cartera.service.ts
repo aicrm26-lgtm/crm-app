@@ -9,6 +9,7 @@ export const deudaService = {
       .from("ventas")
       .select(`
         id,
+        numero_factura,
         total,
         saldo,
         clientes(nombre),
@@ -33,16 +34,23 @@ export const deudaService = {
       const pagadas = cuotas.filter((c: any) => c.estado === "pagado");
       const pendientes = cuotas.filter((c: any) => c.estado === "pendiente");
 
-      const pagos = v.pagos || [];
-      
+      const totalPagado = (cuotas || []).reduce(
+        (acc: number, c: any) => {
+          const pagosCuota = c.pagos || [];
 
-        const totalPagado = pagos.reduce(
-        (acc: number, p: any) => acc + p.monto,
+          const totalCuota = pagosCuota.reduce(
+            (sum: number, p: any) => sum + p.monto,
+            0
+          );
+
+          return acc + totalCuota;
+        },
         0
-        );
+      );
 
       return {
         id: v.id,
+        numero_factura: v.numero_factura,
         cliente_nombre: v.clientes?.nombre,
         total: v.total,
         saldo: v.saldo,

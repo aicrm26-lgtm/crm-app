@@ -2,6 +2,7 @@ export interface Cliente {
   id: string;
   nombre: string;
   telefono: string;
+  cedula?: string;
   email?: string;
   direccion?: string;
 
@@ -9,6 +10,8 @@ export interface Cliente {
   documento_trasero_url?: string;
 
   createdAt: string;
+
+  referencias?: Referencia[];
 }
 
 export interface Referencia {
