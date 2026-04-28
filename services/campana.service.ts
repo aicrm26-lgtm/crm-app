@@ -29,6 +29,7 @@ export const campanaService = {
         : []
       })
       .select()
+      //
       .single();
 
     if (error) throw new Error(error.message);
