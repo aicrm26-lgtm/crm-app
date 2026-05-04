@@ -132,7 +132,7 @@ export default function ClientesImpactados({
             </option>
           ))}
         </select>
-
+//
         <select
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
