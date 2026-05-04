@@ -24,7 +24,7 @@ export default function LoginPage() {
   }
 
   const user = data.user;
-
+//
   // 🔥 buscar perfil interno
   const { data: perfil, error: perfilError } = await supabase
     .from("usuarios")
