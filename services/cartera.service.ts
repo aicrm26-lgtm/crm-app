@@ -3,28 +3,35 @@ import { supabase } from "@/lib/supabase";
 export const deudaService = {
 
     
-  async getAll() {
-    
-    const { data, error } = await supabase
+  async getAll(filtros?: {
+    sucursalId?: string;
+    puntoVentaId?: string;
+  }) {
+    let query = supabase
       .from("ventas")
       .select(`
         id,
         numero_factura,
         total,
         saldo,
+        sucursal_id,
+        punto_venta_id,
         clientes(nombre),
-        cuotas(
-        *,
-        pagos(monto)
-      ),
-            venta_items(
-                cantidad,
-                precio,
-                productos(nombre)
-            )
+        cuotas(*, pagos(monto)),
+        venta_items(cantidad, precio, productos(nombre))
       `)
       .eq("tipo", "credito")
       .gt("saldo", 0);
+
+    if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
+      query = query.eq("sucursal_id", filtros.sucursalId);
+    }
+
+    if (filtros?.puntoVentaId && filtros.puntoVentaId !== "todos") {
+      query = query.eq("punto_venta_id", filtros.puntoVentaId);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
 
@@ -34,19 +41,10 @@ export const deudaService = {
       const pagadas = cuotas.filter((c: any) => c.estado === "pagado");
       const pendientes = cuotas.filter((c: any) => c.estado === "pendiente");
 
-      const totalPagado = (cuotas || []).reduce(
-        (acc: number, c: any) => {
-          const pagosCuota = c.pagos || [];
-
-          const totalCuota = pagosCuota.reduce(
-            (sum: number, p: any) => sum + p.monto,
-            0
-          );
-
-          return acc + totalCuota;
-        },
-        0
-      );
+      const totalPagado = cuotas.reduce((acc: number, c: any) => {
+        const pagosCuota = c.pagos || [];
+        return acc + pagosCuota.reduce((s: number, p: any) => s + p.monto, 0);
+      }, 0);
 
       return {
         id: v.id,
@@ -54,10 +52,12 @@ export const deudaService = {
         cliente_nombre: v.clientes?.nombre,
         total: v.total,
         saldo: v.saldo,
+        sucursal_id: v.sucursal_id,
+        punto_venta_id: v.punto_venta_id,
         total_pagado: totalPagado,
         cuotas_pagadas: pagadas.length,
         cuotas_pendientes: pendientes.length,
-        cuotas: cuotas,
+        cuotas,
         items: v.venta_items || [],
       };
     });

@@ -113,11 +113,24 @@ if (campana.clientes?.length > 0) {
     .eq("id", campanaId);
   },
 
-  async getClientesConDeudaCount() {
-    const { data, error } = await supabase
+  async getClientesConDeudaCount(filtros?: {
+    sucursalId?: string;
+    puntoVentaId?: string;
+  }) {
+    let query = supabase
       .from("ventas")
       .select("cliente_id")
       .gt("saldo", 0);
+
+    if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
+      query = query.eq("sucursal_id", filtros.sucursalId);
+    }
+
+    if (filtros?.puntoVentaId && filtros.puntoVentaId !== "todos") {
+      query = query.eq("punto_venta_id", filtros.puntoVentaId);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw new Error(error.message);
 
@@ -126,42 +139,57 @@ if (campana.clientes?.length > 0) {
     return unicos.size;
   },
 
-  async getClientesConDeudaDetalle() {
-  const { data, error } = await supabase
-    .from("ventas")
-    .select(`
-      id,
-      cliente_id,
-      numero_factura,
-      total,
-      saldo,
-      created_at,
-      cliente:cliente_id (
-        nombre,
-        telefono,
-        cedula
-      ),
-      cuotas (
+  async getClientesConDeudaDetalle(filtros?: {
+    sucursalId?: string;
+    puntoVentaId?: string;
+  }) {
+    let query = supabase
+      .from("ventas")
+      .select(`
         id,
-        numero,
-        fecha_vencimiento,
-        estado,
-        monto
-      ),
-      venta_items (
-        producto_id,
-        cantidad,
-        precio,
-        productos (
-          nombre
+        cliente_id,
+        numero_factura,
+        total,
+        saldo,
+        created_at,
+        sucursal_id,
+        punto_venta_id,
+        cliente:clientes!fk_ventas_clientes  (
+          nombre,
+          telefono,
+          cedula
+        ),
+        cuotas (
+          id,
+          numero,
+          fecha_vencimiento,
+          estado,
+          monto
+        ),
+        venta_items (
+          producto_id,
+          cantidad,
+          precio,
+          productos (
+            nombre
+          )
         )
-      )
-    `)
-    .gt("saldo", 0);
+      `)
+      .gt("saldo", 0);
 
-  if (error) throw new Error(error.message);
+    if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
+      query = query.eq("sucursal_id", filtros.sucursalId);
+    }
 
-  return data;
-}
+    if (filtros?.puntoVentaId && filtros.puntoVentaId !== "todos") {
+      query = query.eq("punto_venta_id", filtros.puntoVentaId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw new Error(error.message);
+
+    return data;
+  }
 
 };

@@ -54,4 +54,27 @@ export const usuarioService = {
 
     if (error) throw new Error(error.message);
   },
+
+  async update(
+    id: string,
+    data: {
+      email: string;
+      rol: string;
+      sucursal_id?: string | null;
+      punto_venta_id?: string | null;
+    }
+  ) {
+    const { error } = await supabase
+      .from("usuarios")
+      .update({
+        email: data.email,
+        nombre: data.email,
+        rol: data.rol,
+        sucursal_id: data.sucursal_id || null,
+        punto_venta_id: data.punto_venta_id || null,
+      })
+      .eq("id", id);
+
+    if (error) throw new Error(error.message);
+  },
 };

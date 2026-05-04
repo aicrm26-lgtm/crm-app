@@ -14,6 +14,9 @@ export const ventaService = {
             total: data.total,
             saldo: data.tipo === "credito" ? data.total : 0,
             estado: "pendiente",
+
+            sucursal_id: data.sucursal_id,
+            punto_venta_id: data.punto_venta_id,
           },
         ])
         .select()
