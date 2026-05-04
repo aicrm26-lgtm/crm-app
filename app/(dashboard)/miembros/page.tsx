@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usuarioService } from "@/services/usuario.service";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { configuracionService } from "@/services/configuracion.service";
 
 export default function MiembrosPage() {
   const [usuarios, setUsuarios] = useState<any[]>([]);
@@ -13,6 +14,11 @@ export default function MiembrosPage() {
 
   const user = useUser();
   const router = useRouter();
+
+  const [sucursales, setSucursales] = useState<any[]>([]);
+  const [puntos, setPuntos] = useState<any[]>([]);
+  const [sucursalId, setSucursalId] = useState("");
+  const [puntoVentaId, setPuntoVentaId] = useState("");
 
   // 🔒 proteger (solo admin)
   useEffect(() => {
@@ -28,9 +34,17 @@ export default function MiembrosPage() {
     setUsuarios(data);
   };
 
+  const loadCatalogos = async () => {
+  const s = await configuracionService.getSucursales();
+  const p = await configuracionService.getPuntosVenta();
+  setSucursales(s);
+  setPuntos(p);
+  };
+
   useEffect(() => {
     if (user?.perfil?.rol === "admin") {
       load();
+      loadCatalogos();
     }
   }, [user]);
 
@@ -43,16 +57,30 @@ export default function MiembrosPage() {
   }
 
   try {
-    await usuarioService.create({ email, password, rol });
+    await usuarioService.create({email,password,rol,
+    sucursal_id: rol === "vendedor" ? sucursalId : undefined,
+    punto_venta_id: rol === "vendedor" ? puntoVentaId : undefined,
+  });
 
     // 🔥 LIMPIAR CAMPOS (DESPUÉS DE CREAR)
     setEmail("");
     setPassword("");
     setRol("vendedor");
+    setSucursalId("");
+    setPuntoVentaId("");
 
     load();
     alert("Usuario creado ✅");
 
+  } catch (err: any) {
+    alert(err.message);
+  }
+  };
+
+  const handleToggleActivo = async (id: string, activo: boolean) => {
+  try {
+    await usuarioService.toggleActivo(id, activo);
+    load();
   } catch (err: any) {
     alert(err.message);
   }
@@ -90,6 +118,37 @@ export default function MiembrosPage() {
         <option value="admin">Admin</option>
         <option value="vendedor">Vendedor</option>
       </select>
+          {rol === "vendedor" && (
+      <>
+        <select
+          value={sucursalId}
+          onChange={(e) => setSucursalId(e.target.value)}
+          className="input-neon w-full p-2 rounded"
+        >
+          <option value="">Selecciona sucursal</option>
+          {sucursales.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nombre}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={puntoVentaId}
+          onChange={(e) => setPuntoVentaId(e.target.value)}
+          className="input-neon w-full p-2 rounded"
+        >
+          <option value="">Selecciona punto de venta</option>
+          {puntos
+            .filter((p) => p.sucursal_id === sucursalId)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+        </select>
+      </>
+    )}
 
       <button
         onClick={handleCreate}
@@ -110,17 +169,29 @@ export default function MiembrosPage() {
       {usuarios.map((u) => (
         <div
           key={u.id}
-          className="border border-blue-800 p-3 rounded flex justify-between items-center"
+          className="border border-blue-800 p-3 rounded flex justify-between items-start"
         >
           <div>
             <p className="font-semibold">{u.nombre}</p>
-            <p className="text-sm text-gray-400">{u.rol}</p>
+            <p className="text-sm text-gray-400">{u.email}</p>
+
+            <div className="mt-2 text-xs text-gray-400 space-y-1">
+              <p>Rol: {u.rol}</p>
+              <p>Sucursal: {u.sucursal?.nombre || "—"}</p>
+              <p>Punto: {u.punto?.nombre || "—"}</p>
+            </div>
           </div>
 
-          {/* 🔥 futuro botón editar */}
-          <span className="text-xs text-gray-500">
-            activo
-          </span>
+          <button
+            onClick={() => handleToggleActivo(u.id, u.activo)}
+            className={`text-xs px-2 py-1 rounded-full transition ${
+              u.activo
+                ? "bg-green-900/40 text-green-400 hover:bg-green-900/60"
+                : "bg-red-900/40 text-red-400 hover:bg-red-900/60"
+            }`}
+          >
+            {u.activo ? "activo" : "inactivo"}
+          </button>
         </div>
       ))}
     </div>

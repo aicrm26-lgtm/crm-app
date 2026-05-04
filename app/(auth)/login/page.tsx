@@ -25,24 +25,28 @@ export default function LoginPage() {
 
   const user = data.user;
 
-  // 🔥 verificar si existe en tabla usuarios
-  const { data: perfil } = await supabase
+  // 🔥 buscar perfil interno
+  const { data: perfil, error: perfilError } = await supabase
     .from("usuarios")
     .select("*")
-    .eq("id", user.id)
+    .eq("email", user.email)
     .single();
 
-  // 🔥 si no existe, lo creamos
-  if (!perfil) {
-    await supabase.from("usuarios").insert({
-      id: user.id,
-      nombre: user.email,
-      rol: "admin", // luego esto será dinámico
-    });
+  if (perfilError || !perfil) {
+    await supabase.auth.signOut();
+    alert("Tu usuario no está configurado. Contacta al administrador.");
+    return;
+  }
+
+  // 🔥 usuario inactivo = bloquear acceso
+  if (!perfil.activo) {
+    await supabase.auth.signOut();
+    alert("Tu usuario está inactivo. Contacta al administrador.");
+    return;
   }
 
   router.push("/clientes");
-  };
+};
 
   return (
     <div className="w-full max-w-md bg-[#020617] p-8 rounded-2xl border border-blue-900 neon-glow">

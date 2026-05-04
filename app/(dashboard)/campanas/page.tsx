@@ -1,108 +1,106 @@
-"use client";
-import { useEffect, useState } from "react";
-import { campanaService } from "@/services/campana.service";
-import CampanaForm from "@/components/campanas/campana-form";
-import CampanaList from "@/components/campanas/campana-list";
-import { Campana } from "@/types/campana";
-import ClientesImpactados from "@/components/campanas/clientes-impactados";
-import { useUser } from "@/hooks/useUser";
-import { useRouter } from "next/navigation";
-import DeudaDetalleModal from "@/components/deudas/deuda-detalle-modal";
+  "use client";
+  import { useEffect, useState } from "react";
+  import { campanaService } from "@/services/campana.service";
+  import CampanaForm from "@/components/campanas/campana-form";
+  import CampanaList from "@/components/campanas/campana-list";
+  import { Campana } from "@/types/campana";
+  import ClientesImpactados from "@/components/campanas/clientes-impactados";
+  import { useUser } from "@/hooks/useUser";
+  import { useRouter } from "next/navigation";
+  import DeudaDetalleModal from "@/components/deudas/deuda-detalle-modal";
 
 
 
-export default function CampanasPage() {
-  const [campanas, setCampanas] = useState<Campana[]>([]);
-  const [clientesImpactados, setClientesImpactados] = useState(0);
-  const [detalle, setDetalle] = useState<any[]>([]);
-  const user = useUser();
-  const router = useRouter();
-  const loadDetalle = async () => {
-  const data = await campanaService.getClientesConDeudaDetalle();
-  setDetalle(data);
-  };
+  export default function CampanasPage() {
+    const [campanas, setCampanas] = useState<Campana[]>([]);
+    const [clientesImpactados, setClientesImpactados] = useState(0);
+    const [detalle, setDetalle] = useState<any[]>([]);
+    const user = useUser();
+    const router = useRouter();
+    const loadDetalle = async () => {
+    const data = await campanaService.getClientesConDeudaDetalle();
+    setDetalle(data);
+    };
 
-  const loadClientes = async () => {
-  const count = await campanaService.getClientesConDeudaCount();
-  setClientesImpactados(count);
-  };
-  const [clientesSeleccionados, setClientesSeleccionados] = useState<string[]>([]);
+    const [clientesSeleccionados, setClientesSeleccionados] = useState<string[]>([]);
 
-  const load = async () => {
-    const data = await campanaService.getAll();
-    setCampanas(data);
-  };
+    const load = async () => {
+      const data = await campanaService.getAll();
+      setCampanas(data);
+    };
 
-  const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);
+    const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);
 
-  useEffect(() => {
-  if (!user) return;
+    useEffect(() => {
+    if (!user) return;
 
-  if (user.perfil?.rol !== "admin") {
-    router.replace("/facturas");
-  }
-  }, [user]);
+    if (user.perfil?.rol !== "admin") {
+      router.replace("/facturas");
+    }
+    }, [user]);
 
-  useEffect(() => {
-    load();
-    loadClientes();
-    loadDetalle();
-  }, []);
+    useEffect(() => {
+      load();
+      loadDetalle();
+    }, []);
 
-  if (!user) return null;
+    if (!user) return null;
 
-  const handleCreate = async (data: any) => {
-    await campanaService.create(data);
-    load();
-  };
+    const handleCreate = async (data: any) => {
+      await campanaService.create(data);
+      load();
+    };
 
-  const handleEnviar = async (id: string) => {
-    await campanaService.enviar(id, clientesSeleccionados);
-    load();
-    
-  };
+    const handleEnviar = async (id: string) => {
+      await campanaService.enviar(id, clientesSeleccionados);
+      load();
+      
+    };
 
-  return (
-    <div className="space-y-6">
+    return (
+      <div className="space-y-6">
 
-      {/* 1. Crear campaña */}
+        {/* 1. Crear campaña */}
 
-      {detalle.length > 0 && (
-        <ClientesImpactados
-          data={detalle}
-          onVerDetalle={(id) => {
-            const venta = detalle.find((v) => v.id === id);
-            setVentaSeleccionada(venta);
-          }}
-          onSeleccionarClientes={(ids) => {
-            setClientesSeleccionados(ids);
-          }}
-        />
-      )}
+        {detalle.length > 0 && (
+          <ClientesImpactados
+            data={detalle}
+            onVerDetalle={(id) => {
+              const venta = detalle.find((v) => v.id === id);
+              setVentaSeleccionada(venta);
+            }}
+            onSeleccionarClientes={(ids) => {
+              setClientesSeleccionados(ids);
+            }}
+            onActualizarImpactados={(count) => {
+              setClientesImpactados(count);
+            }}
+          />
+        )}
 
-      {/* 2. Vista previa (impacto) */}
-      <div className="border border-yellow-500 p-3 rounded">
-        <p>
-          👥 Esta campaña impactará a{" "}
-          <span className="font-bold">{clientesImpactados}</span> clientes con deuda
-        </p>
+        {/* 2. Vista previa (impacto) */}
+        <div className="border border-yellow-500 p-3 rounded">
+          <p>
+            👥 Esta campaña impactará a{" "}
+            <span className="font-bold">{clientesImpactados}</span> clientes con deuda
+          </p>
+        </div>
+
+        <CampanaForm 
+        onCreate={handleCreate}
+        clientesSeleccionados={clientesSeleccionados}      
+        />      
+
+        {ventaSeleccionada && (
+          <DeudaDetalleModal
+            venta={ventaSeleccionada}
+            onClose={() => setVentaSeleccionada(null)}
+            onAbonar={() => {}}
+          />
+        )}
+        {/* 3. Historial */}
+        <CampanaList campanas={campanas} onEnviar={handleEnviar} />
+
       </div>
-
-      <CampanaForm 
-      onCreate={handleCreate}
-      clientesSeleccionados={clientesSeleccionados}      
-      />      
-
-      {ventaSeleccionada && (
-        <DeudaDetalleModal
-          venta={ventaSeleccionada}
-          onClose={() => setVentaSeleccionada(null)}
-          onAbonar={() => {}}
-        />
-      )}
-      {/* 3. Historial */}
-      <CampanaList campanas={campanas} onEnviar={handleEnviar} />
-
-    </div>
-  );
-}
+    );
+  }

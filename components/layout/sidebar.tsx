@@ -62,6 +62,13 @@ export default function Sidebar() {
               </div>
 
               <div
+                onClick={() => router.push("/configuracion")}
+                className={linkClass("/configuracion")}
+              >
+                Configuración
+              </div>
+
+              <div
                 onClick={() => router.push("/miembros")}
                 className={linkClass("/miembros")}
               >

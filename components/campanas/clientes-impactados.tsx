@@ -1,46 +1,70 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
   data: any[];
   onVerDetalle: (id: string) => void;
   onSeleccionarClientes: (ids: string[]) => void;
+  onActualizarImpactados: (count: number) => void;
 }
 
-export default function ClientesImpactados({ data, onVerDetalle,onSeleccionarClientes }: Props) {
+export default function ClientesImpactados({
+  data,
+  onVerDetalle,
+  onSeleccionarClientes,
+  onActualizarImpactados
+}: Props) {
   const [filtro, setFiltro] = useState("todos");
-  const hoy = new Date();
+  const [filtroFecha, setFiltroFecha] = useState("todas");
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
+  const hoy = new Date();
 
-  const dataFiltrada = data.filter((v) => {
-  const cuotasPendientes = v.cuotas?.filter(
-    (c: any) => c.estado === "pendiente"
-  );
 
-  const cuotaVencida = cuotasPendientes
-    ?.filter((c: any) => new Date(c.fecha_vencimiento) < hoy)
-    ?.sort(
-      (a: any, b: any) =>
-        new Date(a.fecha_vencimiento).getTime() -
-        new Date(b.fecha_vencimiento).getTime()
-    )[0];
+  useEffect(() => {
+    onSeleccionarClientes(seleccionados);
+  }, [seleccionados, onSeleccionarClientes]);
 
-  if (filtro === "todos") return true;
+    const dataFiltrada = data.filter((v) => {
+    const cuotasPendientes = v.cuotas?.filter(
+      (c: any) => c.estado === "pendiente"
+    );
 
-  if (filtro === "vencidos") return !!cuotaVencida;
+    const cuotaVencida = cuotasPendientes
+      ?.filter((c: any) => new Date(c.fecha_vencimiento) < hoy)
+      ?.sort(
+        (a: any, b: any) =>
+          new Date(a.fecha_vencimiento).getTime() -
+          new Date(b.fecha_vencimiento).getTime()
+      )[0];
 
-  if (filtro === "alDia") return !cuotaVencida;
+    // 1. filtro financiero
+    if (filtro === "vencidos" && !cuotaVencida) return false;
+    if (filtro === "alDia" && cuotaVencida) return false;
 
-  return true;
-});
-//Funcion para seleccionar clientes
-const toggleSelect = (id: string) => {
-  setSeleccionados((prev) =>
-    prev.includes(id)
-      ? prev.filter((x) => x !== id)
-      : [...prev, id]
-  );
-};
+    // 2. filtro fecha compra
+    const fechaCompra = new Date(v.created_at);
+    const diffDias =
+      (hoy.getTime() - fechaCompra.getTime()) / (1000 * 60 * 60 * 24);
+
+    if (filtroFecha === "7" && diffDias > 7) return false;
+    if (filtroFecha === "30" && diffDias > 30) return false;
+    if (filtroFecha === "90" && diffDias > 90) return false;
+
+    return true;
+  });
+
+  useEffect(() => {
+  const idsUnicos = new Set(dataFiltrada.map((v) => v.cliente_id));
+  onActualizarImpactados(idsUnicos.size);
+  }, [dataFiltrada, onActualizarImpactados]);
+
+  const toggleSelect = (id: string) => {
+    setSeleccionados((prev) =>
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : [...prev, id]
+    );
+  };
 
   return (
     <div className="border border-blue-900 p-4 rounded-xl">
@@ -54,6 +78,17 @@ const toggleSelect = (id: string) => {
           <option value="vencidos">Cuotas vencidas</option>
           <option value="alDia">Al día</option>
         </select>
+
+        <select
+          value={filtroFecha}
+          onChange={(e) => setFiltroFecha(e.target.value)}
+          className="input-neon w-full mt-2"
+        >
+          <option value="todas">Todas las fechas</option>
+          <option value="7">Últimos 7 días</option>
+          <option value="30">Últimos 30 días</option>
+          <option value="90">Últimos 90 días</option>
+        </select>
       </div>
 
       <h2 className="font-bold mb-3">Clientes impactados</h2>
@@ -63,6 +98,7 @@ const toggleSelect = (id: string) => {
           <tr className="text-left border-b border-gray-700">
             <th>Sel</th>
             <th>Factura</th>
+            <th>Fecha compra</th>
             <th>Cédula</th>
             <th>Nombre</th>
             <th>Teléfono</th>
@@ -74,16 +110,10 @@ const toggleSelect = (id: string) => {
         </thead>
 
         <tbody>
-
-          
-          
           {dataFiltrada.map((v, i) => {
             const cuotasPendientes = v.cuotas.filter(
               (c: any) => c.estado === "pendiente"
             );
-
-            // 🔥 encontrar la más vencida
-            const hoy = new Date();
 
             const cuotaVencida = cuotasPendientes
               .filter((c: any) => new Date(c.fecha_vencimiento) < hoy)
@@ -98,20 +128,20 @@ const toggleSelect = (id: string) => {
                 <td>
                   <input
                     type="checkbox"
-                    checked={seleccionados.includes(v.id)}
-                    onChange={() => v.id && toggleSelect(v.id)}
+                    checked={seleccionados.includes(v.cliente_id)}
+                    onChange={() => v.cliente_id && toggleSelect(v.cliente_id)}
                   />
                 </td>
 
                 <td className="text-blue-400 font-semibold">
-                <button
-                  onClick={() => onVerDetalle(v.id)}
-                  className="text-blue-400 hover:underline"
-                >
-                {v.numero_factura}
-                </button>
+                  <button
+                    onClick={() => onVerDetalle(v.id)}
+                    className="text-blue-400 hover:underline"
+                  >
+                    {v.numero_factura}
+                  </button>
                 </td>
-
+                <td>{new Date(v.created_at).toLocaleDateString()}</td>
                 <td>{v.cliente?.cedula}</td>
                 <td>{v.cliente?.nombre}</td>
                 <td>{v.cliente?.telefono}</td>
@@ -122,9 +152,7 @@ const toggleSelect = (id: string) => {
                     ? new Date(cuotaVencida.fecha_vencimiento).toLocaleDateString()
                     : "Al día"}
                 </td>
-                <td>
-                  {cuotaVencida ? `$${cuotaVencida.monto}` : "-"}
-                </td>
+                <td>{cuotaVencida ? `$${cuotaVencida.monto}` : "-"}</td>
               </tr>
             );
           })}

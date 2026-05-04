@@ -49,8 +49,15 @@ export const campanaService = {
   // 1. decidir fuente de IDs
   let ids: string[] = [];
 
-  if (clientesIds && clientesIds.length > 0) {
-    ids = clientesIds;
+  // 1. priorizar clientes guardados en la campaña
+if (campana.clientes?.length > 0) {
+  ids = campana.clientes;
+
+  // 2. fallback: usar selección actual del front
+  } else if (clientesIds && clientesIds.length > 0) {
+  ids = clientesIds;
+
+  // 3. fallback final: campaña masiva
   } else {
     const { data: ventas } = await supabase
       .from("ventas")
@@ -124,9 +131,11 @@ export const campanaService = {
     .from("ventas")
     .select(`
       id,
+      cliente_id,
       numero_factura,
       total,
       saldo,
+      created_at,
       cliente:cliente_id (
         nombre,
         telefono,
