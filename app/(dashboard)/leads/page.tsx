@@ -30,7 +30,7 @@ export default function LeadsPage() {
   }, [user?.id, loading]);
 
   if (!user) return null;
-//
+
   const leadsFiltrados =
   filtro === "todos"
     ? leads
