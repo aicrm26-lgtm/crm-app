@@ -19,7 +19,7 @@ export default function LeadsPage() {
   };
 
   const hasLoaded = useRef(false);
-
+//
   useEffect(() => {
     if (loading) return;
     if (!user?.id) return;
