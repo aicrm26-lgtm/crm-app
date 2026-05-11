@@ -143,6 +143,7 @@ export default function VentasPage() {
       onChange={(e) => setTipo(e.target.value)}
       className="input-neon p-2 rounded w-full"
     >
+      <option value="">Seleccione tipo</option>
       <option value="contado">Contado</option>
       <option value="credito">Crédito</option>
     </select>
@@ -201,6 +202,7 @@ export default function VentasPage() {
     onClose={() => setShowCredito(false)}
     onConfirm={async (data) => {
   try {
+    
     const venta = await ventaService.create({
       clienteId,
       tipo: tipo as "contado" | "credito",

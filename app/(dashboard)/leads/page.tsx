@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { leadService } from "@/services/lead.service";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
-import LeadCard from "@/components/leads/LeadCard";
+import { useRef } from "react";
 import CallCenterView from "@/components/leads/CallCenterView";
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
-  const user = useUser();
+  const { user, loading } = useUser();
   const [filtro, setFiltro] = useState("pendiente");
   const router = useRouter();
 
@@ -18,10 +18,16 @@ export default function LeadsPage() {
     setLeads(data);
   };
 
+  const hasLoaded = useRef(false);
+
   useEffect(() => {
-    if (!user) return;
+    if (loading) return;
+    if (!user?.id) return;
+    if (hasLoaded.current) return;
+
+    hasLoaded.current = true;
     load();
-  }, [user]);
+  }, [user?.id, loading]);
 
   if (!user) return null;
 

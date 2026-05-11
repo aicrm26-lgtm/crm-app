@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { productoService } from "@/services/producto.service";
+import { supabase } from "@/lib/supabase";
 
 export default function ProductoForm({ onSubmit, editingProducto }: any) {
   const [nombre, setNombre] = useState("");
@@ -9,6 +10,8 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
   const [stock, setStock] = useState("");
   const [imagen, setImagen] = useState<File | null>(null);
   const [categoria, setCategoria] = useState("");
+  const [sucursales, setSucursales] = useState<any[]>([]);
+  const [sucursalId, setSucursalId] = useState("");
 
   useEffect(() => {
     if (editingProducto) {
@@ -16,8 +19,26 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
       setPrecio(String(editingProducto.precio));
       setStock(String(editingProducto.stock));
       setCategoria(editingProducto.categoria || "");
+      setSucursalId(editingProducto.sucursal_id || "");
     }
   }, [editingProducto]);
+
+  useEffect(() => {
+    loadSucursales();
+  }, []);
+
+  const loadSucursales = async () => {
+    const { data, error } = await supabase
+      .from("sucursales")
+      .select("*");
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    setSucursales(data || []);
+  };
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
@@ -33,6 +54,7 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
       precio: Number(precio),
       stock: Number(stock),
       categoria,
+      sucursal_id: sucursalId,
       imagen_url: imageUrl,
     });
 
@@ -74,7 +96,27 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
             <option value="laptops">Laptops</option>
             <option value="accesorios">Accesorios</option>
         </select>
-        </div>
+      </div>
+
+      <div>
+      <label className="block text-sm mb-1">
+        Sucursal
+        </label>
+
+        <select
+          className="input-neon w-full p-2 rounded"
+          value={sucursalId}
+          onChange={(e) => setSucursalId(e.target.value)}
+        >
+          <option value="">Seleccionar sucursal</option>
+
+          {sucursales.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* PRECIO */}
       <div>

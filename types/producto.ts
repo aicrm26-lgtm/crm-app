@@ -7,4 +7,5 @@ export interface Producto {
   categoria?: string;
   imagen_url?: string;
   created_at: string;
+  sucursal_id?: string;
 }

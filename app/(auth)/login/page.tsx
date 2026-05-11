@@ -29,7 +29,7 @@ export default function LoginPage() {
   const { data: perfil, error: perfilError } = await supabase
     .from("usuarios")
     .select("*")
-    .eq("email", user.email)
+    .eq("auth_id", user.id)
     .single();
 
   if (perfilError || !perfil) {

@@ -6,7 +6,7 @@ import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 
 export default function ConfiguracionPage() {
-  const user = useUser();
+  const { user, perfil, loading } = useUser();
   const router = useRouter();
 
   const [sucursales, setSucursales] = useState<any[]>([]);
@@ -18,23 +18,36 @@ export default function ConfiguracionPage() {
   const [nombrePunto, setNombrePunto] = useState("");
   const [sucursalId, setSucursalId] = useState("");
 
-  useEffect(() => {
-    if (!user) return;
-    if (user.perfil?.rol !== "admin") {
-      router.replace("/ventas");
-    }
-  }, [user]);
 
   const load = async () => {
-    const s = await configuracionService.getSucursales();
-    const p = await configuracionService.getPuntosVenta();
-    setSucursales(s);
-    setPuntos(p);
+    try {
+      const [s, p] = await Promise.all([
+        configuracionService.getSucursales(),
+        configuracionService.getPuntosVenta(),
+      ]);
+
+      setSucursales(s);
+      setPuntos(p);
+    } catch (err) {
+      console.error("Error cargando config:", err);
+    }
   };
 
   useEffect(() => {
-    if (user?.perfil?.rol === "admin") load();
-  }, [user]);
+    if (loading) return;
+
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+
+    if (perfil?.rol !== "admin") {
+      router.replace("/ventas");
+      return;
+    }
+
+    load();
+  }, [user, perfil, loading]);
 
   const handleCreateSucursal = async () => {
     if (!nombreSucursal) return;
@@ -58,7 +71,10 @@ export default function ConfiguracionPage() {
     load();
   };
 
+  if (loading) return <div>Cargando...</div>;
   if (!user) return null;
+  if (perfil?.rol !== "admin") return null;
+  
 
   return (
     <div className="p-6 text-white grid grid-cols-1 md:grid-cols-2 gap-6">

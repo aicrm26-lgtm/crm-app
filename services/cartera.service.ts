@@ -7,6 +7,24 @@ export const deudaService = {
     sucursalId?: string;
     puntoVentaId?: string;
   }) {
+
+      // 🔥 usuario actual
+    const { data: auth } = await supabase.auth.getUser();
+
+    const user = auth.user;
+
+    if (!user) {
+      throw new Error("No autenticado");
+    }
+
+    // 🔥 perfil interno
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("rol")
+      .eq("id", user.id)
+      .single();
+
+
     let query = supabase
       .from("ventas")
       .select(`
@@ -22,6 +40,11 @@ export const deudaService = {
       `)
       .eq("tipo", "credito")
       .gt("saldo", 0);
+
+        // 🔥 vendedor → solo sus ventas
+    if (perfil?.rol !== "admin" && perfil?.rol !== "superadmin") {
+      query = query.eq("vendedor_id", user.id);
+    }
 
     if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
       query = query.eq("sucursal_id", filtros.sucursalId);
@@ -69,8 +92,17 @@ export const deudaService = {
   monto: number,
   metodo: string
 ) {
+
+  // 🔥 info venta
+  const { data: ventaInfo } = await supabase
+    .from("ventas")
+    .select("sucursal_id, vendedor_id")
+    .eq("id", ventaId)
+    .single();
+    
   let restante = monto;
   let cuotaActualId = cuotaId;
+
 
   while (restante > 0) {
     const { data: cuota } = await supabase
@@ -98,6 +130,8 @@ export const deudaService = {
         venta_id: ventaId,
         monto: faltante,
         metodo,
+        sucursal_id: ventaInfo?.sucursal_id,
+        vendedor_id: ventaInfo?.vendedor_id,
       });
 
       await supabase
@@ -127,6 +161,8 @@ export const deudaService = {
         venta_id: ventaId,
         monto: restante,
         metodo,
+        sucursal_id: ventaInfo?.sucursal_id,
+        vendedor_id: ventaInfo?.vendedor_id,
       });
 
       restante = 0;

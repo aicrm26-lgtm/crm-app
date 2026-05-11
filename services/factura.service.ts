@@ -4,8 +4,12 @@ import { VentaPayload } from "@/types/venta";
 
 export const ventaService = {
   async create(data: VentaPayload) {
+    // 🔥 usuario actual
+    const { data: auth } = await supabase.auth.getUser();
+
+    const user = auth.user;
     try {
-      const user = await getCurrentUser();
+      
       if (!user) {
         throw new Error("Usuario no autenticado");
       }

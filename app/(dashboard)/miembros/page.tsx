@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usuarioService } from "@/services/usuario.service";
+import { usuarioService } from "@/services/usuario2.service";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { configuracionService } from "@/services/configuracion.service";
@@ -14,7 +14,7 @@ export default function MiembrosPage() {
   const [password, setPassword] = useState("");
   const [rol, setRol] = useState("vendedor");
 
-  const user = useUser();
+  const { user, perfil, loading } = useUser();
   const router = useRouter();
 
   const [sucursales, setSucursales] = useState<any[]>([]);
@@ -28,12 +28,17 @@ export default function MiembrosPage() {
 
   // 🔒 proteger (solo admin)
   useEffect(() => {
-    if (!user) return;
+    if (loading) return;
 
-    if (!["superadmin", "admin"].includes(user.user?.perfil?.rol)) {
-    router.replace("/ventas");
+    if (!user) {
+      router.replace("/login");
+      return;
     }
-  }, [user]);
+
+    if (!["superadmin", "admin"].includes(perfil?.rol)) {
+      router.replace("/ventas");
+    }
+  }, [user, perfil, loading]);
 
   const load = async () => {
     const data = await usuarioService.getAll();
@@ -48,11 +53,13 @@ export default function MiembrosPage() {
   };
 
   useEffect(() => {
-    if (user?.perfil?.rol === "admin") {
+    if (loading) return;
+
+    if (perfil?.rol === "admin") {
       load();
       loadCatalogos();
     }
-  }, [user]);
+  }, [perfil, loading]);
 
   const handleCreate = async () => {
     console.log("🔥 HANDLE CREATE EJECUTADO");
@@ -142,7 +149,11 @@ export default function MiembrosPage() {
   }
 };
 
-  if (!user) return null;
+  if (loading) return null;
+
+  if (!user || !["superadmin", "admin"].includes(perfil?.rol)) {
+    return null;
+  }
 
   return (
     <div className="p-6 text-white grid grid-cols-1 md:grid-cols-2 gap-6">

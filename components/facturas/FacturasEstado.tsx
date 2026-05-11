@@ -30,9 +30,9 @@ export default function FacturasEstado() {
   );
 
   useEffect(() => {
-    if (user?.perfil?.rol === "admin") {
-      load();
-    }
+    if (!user) return;
+
+    load();
   }, [user]);
 
   if (!user) return null;

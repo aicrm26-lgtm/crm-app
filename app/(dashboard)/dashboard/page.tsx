@@ -7,19 +7,25 @@ import { useRouter } from "next/navigation";
 import KpiCards from "@/components/dashboard/kpi-cards";
 import VentasChart from "@/components/dashboard/ventas-chart";
 import DeudaAlerts from "@/components/dashboard/deuda-alerts";
+import { useRef } from "react";
 
 export default function DashboardPage() {
   const [kpis, setKpis] = useState<any>(null);
   const [chartData, setChartData] = useState<any[]>([]);
   const [alertas, setAlertas] = useState<any[]>([]); // ✅ faltaba
 
-  const user = useUser();
+  const { user, loading } = useUser();
   const router = useRouter();
+  const hasLoaded = useRef(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (loading) return;
+    if (!user?.id) return;
+    if (hasLoaded.current) return;
+
+    hasLoaded.current = true;
     load();
-  }, [user]);
+  }, [user?.id, loading]);
 
   const load = async () => {
     const kpiData = await dashboardService.getKPIs();

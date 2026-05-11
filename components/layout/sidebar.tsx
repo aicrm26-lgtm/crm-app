@@ -7,7 +7,7 @@ import { useUser } from "@/hooks/useUser";
 export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
-  const user = useUser();
+  const { user, perfil, loading } = useUser();
 
   const linkClass = (path: string) =>
     `block px-4 py-2 rounded-lg cursor-pointer ${
@@ -16,6 +16,10 @@ export default function Sidebar() {
       : "text-gray-400 hover:bg-[#0f172a]"
     }`;
 
+  if (loading) {
+    return <div className="text-gray-400 p-4">Cargando...</div>;
+  }
+
   return (
     <aside className="w-64 bg-[#020617] text-gray-300 border-r border-blue-900 p-4 flex flex-col justify-between">
       <div>
@@ -23,7 +27,7 @@ export default function Sidebar() {
           Lion Heart
         </h2>
         <p className="text-xs mb-4 text-gray-500">
-          Rol: {user?.perfil?.rol || "cargando..."}
+          Rol: {perfil?.rol || "cargando..."}
         </p>
 
         <nav className="space-y-2">
@@ -44,21 +48,24 @@ export default function Sidebar() {
 
           
 
-          {/* 🔥 SOLO ADMIN */}
-          {user?.perfil?.rol === "admin" && (
-            <>
-             <div
+          {/* 🔥 ADMIN + VENDEDOR */}
+          {["admin", "superadmin", "vendedor"].includes(perfil?.rol || "") && (
+            <div
               onClick={() => router.push("/facturas")}
               className={linkClass("/facturas")}
             >
               Facturas
             </div>
+          )}
 
+          {/* 🔥 SOLO ADMIN */}
+          {perfil?.rol === "admin" && (
+            <>
               <div
                 onClick={() => router.push("/campanas")}
                 className={linkClass("/campanas")}
               >
-                Campañas 
+                Campañas
               </div>
 
               <div

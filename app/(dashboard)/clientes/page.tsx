@@ -14,9 +14,8 @@
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-
-  const user = useUser();
   const router = useRouter();
+  const { user, perfil, loading } = useUser();
 
   const filteredClientes = clientes.filter((cliente) =>
     cliente.nombre.toLowerCase().includes(search.toLowerCase()) ||
@@ -28,20 +27,21 @@
     if (!user) return;
 
     // ❌ no logueado
-    if (!user.id) {
+    if (!user) {
       router.replace("/login");
       return;
     }
     
     // ✅ todo bien → cargar clientes
     loadClientes();
-  }, [user]);
+  }, [user, loading]);
 
   useEffect(() => {
     if (editingCliente) {
       setShowForm(true);
     }
   }, [editingCliente]);
+
 
   const loadClientes = async () => {
     const data = await clienteService.getAll();
@@ -69,7 +69,7 @@
     loadClientes();
   };
 
-  // 🔥 ESTE RETURN SIEMPRE VA DESPUÉS DE LOS HOOKS
+  if (loading) return null;
   if (!user) return null;
 
   return (

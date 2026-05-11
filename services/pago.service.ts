@@ -19,6 +19,14 @@ export const pagoService = {
   monto: number;
   metodo: string;
 }) => {
+
+  // 🔥 traer info venta
+  const { data: venta } = await supabase
+    .from("ventas")
+    .select("sucursal_id, vendedor_id")
+    .eq("id", data.ventaId)
+    .single();
+
   const { error } = await supabase
     .from("pagos")
     .insert([
@@ -27,6 +35,10 @@ export const pagoService = {
         venta_id: data.ventaId,
         monto: data.monto,
         metodo: data.metodo,
+
+        // 🔥 nuevas columnas
+        sucursal_id: venta?.sucursal_id,
+        vendedor_id: venta?.vendedor_id,
       },
     ]);
 

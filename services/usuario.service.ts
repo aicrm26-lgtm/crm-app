@@ -1,5 +1,4 @@
 import { supabase } from "@/lib/supabase";
-
 export const usuarioService = {
   async getAll() {
     const { data, error } = await supabase
@@ -22,34 +21,28 @@ export const usuarioService = {
   },
 
   async create(data: {
-  email: string;
-  password: string;
-  rol: string;
-  sucursal_id?: string;
-  punto_venta_id?: string;
-}) {
-  console.log("🚀 CREANDO USUARIO - FRONTEND:", data);
+    email: string;
+    password: string;
+    rol: string;
+    sucursal_id?: string;
+    punto_venta_id?: string;
+  }) {
+    const response = await fetch("/api/admin/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
 
-  const res = await fetch("/api/admin/create-user", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+    const result = await response.json();
 
-  console.log("📡 STATUS RESPONSE:", res.status);
-  console.log("📡 OK RESPONSE:", res.ok);
+    if (!response.ok) {
+      throw new Error(result.error);
+    }
 
-  const result = await res.json();
-  console.log("📦 RESPONSE BODY:", result);
-
-  if (!res.ok) {
-    throw new Error(result.error || "Error creando usuario");
-  }
-
-  return result.user;
-},
+    return result;
+  },
 
   async toggleActivo(id: string, activo: boolean) {
     const { error } = await supabase

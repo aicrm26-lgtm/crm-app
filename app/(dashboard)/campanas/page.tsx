@@ -15,7 +15,7 @@
     const [campanas, setCampanas] = useState<Campana[]>([]);
     const [clientesImpactados, setClientesImpactados] = useState(0);
     const [detalle, setDetalle] = useState<any[]>([]);
-    const user = useUser();
+    const { user, perfil, loading } = useUser();
     const router = useRouter();
     const loadDetalle = async () => {
     const data = await campanaService.getClientesConDeudaDetalle();
@@ -29,15 +29,20 @@
       setCampanas(data);
     };
 
-    const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);
+    const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);  
 
     useEffect(() => {
-    if (!user) return;
+      if (loading) return;
 
-    if (user.perfil?.rol !== "admin") {
-      router.replace("/facturas");
-    }
-    }, [user]);
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      if (perfil?.rol !== "admin") {
+        router.replace("/facturas");
+      }
+    }, [user, perfil, loading, router]);
 
     useEffect(() => {
       load();
