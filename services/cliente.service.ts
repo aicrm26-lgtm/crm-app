@@ -2,28 +2,32 @@ import { supabase } from "@/lib/supabase";
 import { Cliente } from "@/types/cliente";
 
 export const clienteService = {
-  getAll: async (): Promise<Cliente[]> => {
-    const { data, error } = await supabase
+  getAll: async (user: any): Promise<Cliente[]> => {
+    let query = supabase
       .from("clientes")
       .select(`
-          *,
-          referencias (
-            id,
-            nombre,
-            telefono
-          )
-        `)
+        *,
+        referencias (
+          id,
+          nombre,
+          telefono
+        )
+      `)
       .order("created_at", { ascending: false });
 
-    if (error) {
-  console.error(error);
-  throw new Error(error.message);
-}
+    // 🔥 AISLAMIENTO
+    if (user?.perfil?.rol === "vendedor") {
+      query = query.eq("created_by", user.id);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
 
     return data as Cliente[];
   },
 
-  create: async (data: any) => {
+  create: async (data: any, user_id: string) => {
   const { data: newCliente, error } = await supabase
     .from("clientes")
     .insert([{
@@ -34,6 +38,8 @@ export const clienteService = {
       direccion: data.direccion,
       documento_frontal_url: data.documento_frontal_url,
       documento_trasero_url: data.documento_trasero_url,
+
+      created_by: user_id,
     }])
     .select()
     .single();

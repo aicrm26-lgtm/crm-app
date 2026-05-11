@@ -22,29 +22,34 @@ export const usuarioService = {
   },
 
   async create(data: {
-    email: string;
-    password: string;
-    rol: string;
-    sucursal_id?: string;
-    punto_venta_id?: string;
-  }) {
-    const { data: created, error } = await supabase
-      .from("usuarios")
-      .insert({
-        nombre: data.email, // luego esto será nombre real
-        email: data.email,
-        rol: data.rol,
-        sucursal_id: data.sucursal_id || null,
-        punto_venta_id: data.punto_venta_id || null,
-        activo: true,
-      })
-      .select()
-      .single();
+  email: string;
+  password: string;
+  rol: string;
+  sucursal_id?: string;
+  punto_venta_id?: string;
+}) {
+  console.log("🚀 CREANDO USUARIO - FRONTEND:", data);
 
-    if (error) throw new Error(error.message);
+  const res = await fetch("/api/admin/create-user", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
 
-    return created;
-  },
+  console.log("📡 STATUS RESPONSE:", res.status);
+  console.log("📡 OK RESPONSE:", res.ok);
+
+  const result = await res.json();
+  console.log("📦 RESPONSE BODY:", result);
+
+  if (!res.ok) {
+    throw new Error(result.error || "Error creando usuario");
+  }
+
+  return result.user;
+},
 
   async toggleActivo(id: string, activo: boolean) {
     const { error } = await supabase

@@ -5,10 +5,13 @@ export const getCurrentUser = async () => {
 
   if (!authData.user) return null;
 
+  const auth_id = authData.user.id;
+
   const { data: perfil, error } = await supabase
     .from("usuarios")
     .select(`
       id,
+      auth_id,
       email,
       nombre,
       rol,
@@ -16,22 +19,15 @@ export const getCurrentUser = async () => {
       punto_venta_id,
       activo
     `)
-    .eq("id", authData.user.id)
+    .eq("auth_id", auth_id)
     .single();
 
-  if (error) throw error;
+  if (error || !perfil) return null;
 
   return {
-    id: authData.user.id,
-    email: authData.user.email,
-    perfil: {
-      id: perfil.id,
-      email: perfil.email,
-      nombre: perfil.nombre,
-      rol: perfil.rol,
-      sucursal_id: perfil.sucursal_id,
-      punto_venta_id: perfil.punto_venta_id,
-      activo: perfil.activo,
-    },
+    auth_id,        // 🔥 identidad real auth
+    user_id: perfil.id, // 🔥 identidad interna CRM
+    email: perfil.email,
+    perfil,
   };
 };

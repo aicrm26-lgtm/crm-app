@@ -100,7 +100,10 @@ export function MiembroForm({
       )}
 
       <button
-        onClick={onSubmit}
+        onClick={() => {
+          console.log("🔥 BOTÓN CLICK EJECUTADO");
+          onSubmit();
+        }}
         className="bg-blue-600 px-4 py-2 rounded w-full"
       >
         {editandoId ? "Guardar cambios" : "Crear usuario"}

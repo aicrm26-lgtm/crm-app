@@ -1,9 +1,14 @@
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/auth";
 import { VentaPayload } from "@/types/venta";
 
 export const ventaService = {
   async create(data: VentaPayload) {
     try {
+      const user = await getCurrentUser();
+      if (!user) {
+        throw new Error("Usuario no autenticado");
+      }
       // 🟣 1. Crear venta
       const { data: venta, error: ventaError } = await supabase
         .from("ventas")
@@ -17,6 +22,8 @@ export const ventaService = {
 
             sucursal_id: data.sucursal_id,
             punto_venta_id: data.punto_venta_id,
+
+            vendedor_id: user.id,
           },
         ])
         .select()
@@ -74,4 +81,21 @@ export const ventaService = {
       throw error;
     }
   },
+
+    async getAll(user: any) {
+  let query = supabase
+    .from("ventas")
+    .select("*");
+
+  if (user?.perfil?.rol === "vendedor") {
+    query = query.eq("vendedor_id", user.id);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  return data;
+}
+
 };
+

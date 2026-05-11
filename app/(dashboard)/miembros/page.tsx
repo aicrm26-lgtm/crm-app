@@ -30,7 +30,7 @@ export default function MiembrosPage() {
   useEffect(() => {
     if (!user) return;
 
-    if (!["superadmin", "admin"].includes(user.perfil?.rol)) {
+    if (!["superadmin", "admin"].includes(user.user?.perfil?.rol)) {
     router.replace("/ventas");
     }
   }, [user]);
@@ -55,6 +55,7 @@ export default function MiembrosPage() {
   }, [user]);
 
   const handleCreate = async () => {
+    console.log("🔥 HANDLE CREATE EJECUTADO");
 
   // 🔥 VALIDACIÓN
   if (!email || !password) {
