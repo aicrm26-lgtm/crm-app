@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usuarioService } from "@/services/usuario2.service";
+import { usuarioService } from "@/services/usuario.service";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { configuracionService } from "@/services/configuracion.service";
