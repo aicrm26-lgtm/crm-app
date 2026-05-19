@@ -14,23 +14,23 @@ export default function DashboardPage() {
   const [chartData, setChartData] = useState<any[]>([]);
   const [alertas, setAlertas] = useState<any[]>([]); // ✅ faltaba
 
-  const { user, loading } = useUser();
+  const { user, perfil, loading } = useUser();
   const router = useRouter();
   const hasLoaded = useRef(false);
 
   useEffect(() => {
     if (loading) return;
-    if (!user?.id) return;
+    if (!perfil?.id) return;
     if (hasLoaded.current) return;
 
     hasLoaded.current = true;
     load();
-  }, [user?.id, loading]);
+  }, [perfil?.id, loading]);
 
   const load = async () => {
-    const kpiData = await dashboardService.getKPIs();
-    const chart = await dashboardService.getVentasPorDia();
-    const deudas = await dashboardService.getDeudasVencidas();
+    const kpiData = await dashboardService.getKPIs(perfil);
+    const chart = await dashboardService.getVentasPorDia(perfil);
+    const deudas = await dashboardService.getDeudasVencidas(perfil);
 
     setKpis(kpiData);
     setChartData(chart);

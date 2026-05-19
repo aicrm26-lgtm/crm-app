@@ -24,7 +24,13 @@ export default function MiembrosPage() {
 
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [editandoId, setEditandoId] = useState<string | null>(null);
-  const requiereUbicacion = rol === "vendedor" || rol === "cobrador";
+  const requiereSucursal =
+  rol === "admin" ||
+  rol === "vendedor" ||
+  rol === "cobrador";
+
+  const requierePuntoVenta =
+    rol === "vendedor";
 
   // 🔒 proteger (solo admin)
   useEffect(() => {
@@ -70,15 +76,23 @@ export default function MiembrosPage() {
     return;
   }
 
-  if (requiereUbicacion && (!sucursalId || !puntoVentaId)) {
-  alert("Selecciona sucursal y punto de venta");
-  return;
+  if (requiereSucursal && !sucursalId) {
+    alert("Selecciona sucursal");
+    return;
+  }
+
+  if (requierePuntoVenta && !puntoVentaId) {
+    alert("Selecciona punto de venta");
+    return;
   }
 
   try {
-    await usuarioService.create({email,password,rol,
-    sucursal_id: requiereUbicacion ? sucursalId : undefined,
-    punto_venta_id: requiereUbicacion ? puntoVentaId : undefined,
+    await usuarioService.create({
+    email,
+    password,
+    rol,
+    sucursal_id: requiereSucursal ? sucursalId : undefined,
+    punto_venta_id: requierePuntoVenta ? puntoVentaId : undefined,
   });
 
     // 🔥 LIMPIAR CAMPOS (DESPUÉS DE CREAR)
@@ -122,17 +136,22 @@ export default function MiembrosPage() {
     return;
   }
 
-  if (requiereUbicacion && (!sucursalId || !puntoVentaId)) {
-  alert("Selecciona sucursal y punto de venta");
-  return;
+  if (requiereSucursal && !sucursalId) {
+    alert("Selecciona sucursal");
+    return;
+  }
+
+  if (requierePuntoVenta && !puntoVentaId) {
+    alert("Selecciona punto de venta");
+    return;
   }
 
   try {
     await usuarioService.update(editandoId, {
       email,
       rol,
-      sucursal_id: requiereUbicacion ? sucursalId : null,
-      punto_venta_id: requiereUbicacion ? puntoVentaId : null,
+      sucursal_id: requiereSucursal ? sucursalId : null,
+      punto_venta_id: requierePuntoVenta ? puntoVentaId : null,
     });
 
     setEditandoId(null);
@@ -166,7 +185,8 @@ export default function MiembrosPage() {
         puntoVentaId={puntoVentaId}
         sucursales={sucursales}
         puntos={puntos}
-        requiereUbicacion={requiereUbicacion}
+        requiereSucursal={requiereSucursal}
+        requierePuntoVenta={requierePuntoVenta}
         setEmail={setEmail}
         setPassword={setPassword}
         setRol={setRol}

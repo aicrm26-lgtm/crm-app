@@ -14,8 +14,8 @@ export const clienteService = {
     // 🔥 perfil interno
     const { data: perfil } = await supabase
       .from("usuarios")
-      .select("rol")
-      .eq("id", user.id)
+      .select("rol, sucursal_id")
+      .eq("auth_id", user.id)
       .single();
 
     let query = supabase
@@ -30,16 +30,32 @@ export const clienteService = {
       `)
       .order("created_at", { ascending: false });
 
-    // 🔥 vendedor → solo sus clientes
-    if (perfil?.rol !== "admin" && perfil?.rol !== "superadmin") {
+    // 🔥 superadmin → ve todo
+    if (perfil?.rol === "superadmin") {
+
+    }
+
+    // 🔥 admin → solo su sucursal
+    else if (perfil?.rol === "admin") {
+
+      // ⚠️ admin sin sucursal
+      if (!perfil?.sucursal_id) {
+        throw new Error("Admin sin sucursal asignada");
+      }
+
+      query = query.eq("sucursal_id", perfil.sucursal_id);
+    }
+
+    // 🔥 vendedor/cobrador → solo sus clientes
+    else {
       query = query.eq("created_by", user.id);
     }
 
     const { data, error } = await query;
 
     if (error) {
-      console.error(error);
-      throw new Error(error.message);
+      console.error("CLIENTES ERROR:", error);
+      throw error;
     }
 
     return data as Cliente[];
@@ -53,6 +69,13 @@ export const clienteService = {
       throw new Error("No autenticado");
     }
 
+    // 🔥 perfil usuario
+    const { data: perfil } = await supabase
+    .from("usuarios")
+    .select("rol, sucursal_id")
+    .eq("auth_id", user.id)
+    .single();
+
     const { data: newCliente, error } = await supabase
       .from("clientes")
       .insert([
@@ -65,6 +88,8 @@ export const clienteService = {
           documento_frontal_url: data.documento_frontal_url,
           documento_trasero_url: data.documento_trasero_url,
           created_by: user.id,
+          // 🔥 aislar por sucursal
+          sucursal_id: perfil?.sucursal_id,
         },
       ])
       .select()

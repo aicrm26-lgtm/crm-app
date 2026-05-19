@@ -1,18 +1,31 @@
 import { supabase } from "@/lib/supabase";
 
 export const dashboardService = {
-  async getKPIs() {
-    const { data: ventas } = await supabase
-      .from("ventas")
-      .select("total, created_at");
+  async getKPIs(perfil: any) {
 
-    const { data: clientes } = await supabase
+    let ventasQuery = supabase
+      .from("ventas")
+      .select("total, created_at, saldo");
+
+    if (perfil.rol !== "admin") {
+      ventasQuery = ventasQuery.eq("vendedor_id", perfil.id);
+    }
+
+    const { data: ventas } = await ventasQuery;
+
+    const deudaTotal = ventas
+    ?.reduce((acc, v) => acc + Number(v.saldo || 0), 0) || 0;
+
+    let clientesQuery = supabase
       .from("clientes")
       .select("id");
 
-    const { data: deudas } = await supabase
-      .from("cuotas")
-      .select("monto, estado");
+    if (perfil.rol !== "admin") {
+      clientesQuery = clientesQuery.eq("created_by", perfil.id);
+    }
+
+    const { data: clientes } = await clientesQuery;
+
 
     const hoy = new Date().toISOString().split("T")[0];
 
@@ -20,9 +33,6 @@ export const dashboardService = {
       ?.filter(v => v.created_at.startsWith(hoy))
       .reduce((acc, v) => acc + v.total, 0) || 0;
 
-    const deudaTotal = deudas
-      ?.filter(d => d.estado !== "pagado")
-      .reduce((acc, d) => acc + d.monto, 0) || 0;
 
     return {
       ventasHoy,
@@ -32,10 +42,17 @@ export const dashboardService = {
     };
   },
 
-  async getVentasPorDia() {
-  const { data } = await supabase
+  async getVentasPorDia(perfil: any) {
+
+  let query = supabase
     .from("ventas")
     .select("total, created_at");
+
+  if (perfil.rol !== "admin") {
+    query = query.eq("vendedor_id", perfil.id);
+  }
+
+  const { data } = await query;
 
   const grouped: Record<string, number> = {};
 
@@ -51,17 +68,42 @@ export const dashboardService = {
   }));
 },
 
-async getDeudasVencidas() {
-  const hoy = new Date().toISOString().split("T")[0];
+  async getDeudasVencidas(perfil: any) {
 
-  const { data } = await supabase
+  let query = supabase
     .from("cuotas")
-    .select("monto, fecha_pago, cliente_nombre")
-    .lt("fecha_pago", hoy)
+    .select(`
+      monto,
+      fecha_vencimiento,
+      estado,
+      ventas (
+        id,
+        vendedor_id,
+        clientes (
+          nombre
+        )
+      )
+    `)
+    .lt("fecha_vencimiento", new Date().toISOString().split("T")[0])
     .neq("estado", "pagado");
 
-  return data?.map(d => ({
-    cliente: d.cliente_nombre,
+  const { data, error } = await query;
+
+  if (error) {
+    console.error(error);
+    return [];
+  }
+
+  let filtered = data;
+
+  if (perfil.rol !== "admin") {
+    filtered = data?.filter(
+      (d: any) => d.ventas?.vendedor_id === perfil.id
+    );
+  }
+
+  return filtered?.map((d: any) => ({
+    cliente: d.ventas?.clientes?.nombre || "Sin cliente",
     monto: d.monto
   })) || [];
 }

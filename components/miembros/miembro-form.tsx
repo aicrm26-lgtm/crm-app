@@ -9,7 +9,10 @@ type Props = {
   puntoVentaId: string;
   sucursales: any[];
   puntos: any[];
-  requiereUbicacion: boolean;
+
+  requiereSucursal: boolean;
+  requierePuntoVenta: boolean;
+
   setEmail: (v: string) => void;
   setPassword: (v: string) => void;
   setRol: (v: string) => void;
@@ -27,7 +30,10 @@ export function MiembroForm({
   puntoVentaId,
   sucursales,
   puntos,
-  requiereUbicacion,
+
+  requiereSucursal,
+  requierePuntoVenta,
+
   setEmail,
   setPassword,
   setRol,
@@ -67,7 +73,7 @@ export function MiembroForm({
         <option value="cobrador">Cobrador</option>
       </select>
 
-      {requiereUbicacion && (
+      {requiereSucursal && (
         <>
           <select
             value={sucursalId}
@@ -75,6 +81,7 @@ export function MiembroForm({
             className="input-neon w-full p-2 rounded"
           >
             <option value="">Selecciona sucursal</option>
+
             {sucursales.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nombre}
@@ -82,20 +89,23 @@ export function MiembroForm({
             ))}
           </select>
 
-          <select
-            value={puntoVentaId}
-            onChange={(e) => setPuntoVentaId(e.target.value)}
-            className="input-neon w-full p-2 rounded"
-          >
-            <option value="">Selecciona punto de venta</option>
-            {puntos
-              .filter((p) => p.sucursal_id === sucursalId)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-          </select>
+          {requierePuntoVenta && (
+            <select
+              value={puntoVentaId}
+              onChange={(e) => setPuntoVentaId(e.target.value)}
+              className="input-neon w-full p-2 rounded"
+            >
+              <option value="">Selecciona punto de venta</option>
+
+              {puntos
+                .filter((p) => p.sucursal_id === sucursalId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+            </select>
+          )}
         </>
       )}
 

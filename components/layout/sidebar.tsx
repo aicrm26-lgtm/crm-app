@@ -58,6 +58,15 @@ export default function Sidebar() {
             </div>
           )}
 
+          {["admin", "superadmin", "vendedor"].includes(perfil?.rol || "") && (
+                <div
+                  onClick={() => router.push("/dashboard")}
+                  className={linkClass("/dashboard")}
+                >
+                  Dashboard
+                </div>
+          )}
+
           {/* 🔥 SOLO ADMIN */}
           {perfil?.rol === "admin" && (
             <>
@@ -80,13 +89,6 @@ export default function Sidebar() {
                 className={linkClass("/miembros")}
               >
                 Miembros
-              </div>
-
-              <div
-                onClick={() => router.push("/dashboard")}
-                className={linkClass("/dashboard")}
-              >
-                Dashboard
               </div>
 
               <div

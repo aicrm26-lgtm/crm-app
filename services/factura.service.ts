@@ -6,13 +6,28 @@ export const ventaService = {
   async create(data: VentaPayload) {
     // 🔥 usuario actual
     const { data: auth } = await supabase.auth.getUser();
-
     const user = auth.user;
+
+    if (!user) {
+      throw new Error("Usuario no autenticado");
+    }
+
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("rol, sucursal_id, punto_venta_id")
+      .eq("auth_id", user.id)
+      .single();
+
+    let sucursalFinal = perfil?.sucursal_id;
+
+    if (perfil?.rol === "superadmin") {
+      sucursalFinal = data.sucursal_id ?? perfil?.sucursal_id;
+    }
+
+    if (!sucursalFinal) {
+      throw new Error("Usuario sin sucursal asignada");
+    }
     try {
-      
-      if (!user) {
-        throw new Error("Usuario no autenticado");
-      }
       // 🟣 1. Crear venta
       const { data: venta, error: ventaError } = await supabase
         .from("ventas")
@@ -24,8 +39,8 @@ export const ventaService = {
             saldo: data.tipo === "credito" ? data.total : 0,
             estado: "pendiente",
 
-            sucursal_id: data.sucursal_id,
-            punto_venta_id: data.punto_venta_id,
+            sucursal_id: sucursalFinal,
+            punto_venta_id: perfil?.punto_venta_id,
 
             vendedor_id: user.id,
           },
@@ -48,6 +63,40 @@ export const ventaService = {
         .insert(items);
 
       if (itemsError) throw itemsError;
+
+      // 🔥 2.5 Descontar stock
+      for (const item of data.items) {
+
+        // producto actual
+        const { data: producto } = await supabase
+          .from("productos")
+          .select("stock")
+          .eq("id", item.producto_id)
+          .single();
+
+        if (!producto) {
+          throw new Error("Producto no encontrado");
+        }
+
+        const nuevoStock = producto.stock - item.cantidad;
+
+        // 🔥 validar stock
+        if (nuevoStock < 0) {
+          throw new Error("Stock insuficiente");
+        }
+
+        // actualizar stock
+        const { error: stockError } = await supabase
+          .from("productos")
+          .update({
+            stock: nuevoStock,
+          })
+          .eq("id", item.producto_id);
+
+        if (stockError) {
+          throw stockError;
+        }
+      }
 
       // 🟢 3. Si es crédito → crear cuotas
             if (data.tipo === "credito" && data.cuotas) {
@@ -86,20 +135,43 @@ export const ventaService = {
     }
   },
 
-    async getAll(user: any) {
-  let query = supabase
-    .from("ventas")
-    .select("*");
+    async getAll() {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth.user;
 
-  if (user?.perfil?.rol === "vendedor") {
-    query = query.eq("vendedor_id", user.id);
+    if (!user) throw new Error("No autenticado");
+
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("rol, sucursal_id")
+      .eq("auth_id", user.id)
+      .single();
+
+    let query = supabase
+      .from("ventas")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (perfil?.rol === "superadmin") {
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    }
+
+    if (perfil?.rol === "admin" && perfil?.sucursal_id) {
+      query = query.eq("sucursal_id", perfil.sucursal_id);
+    }
+
+    if (perfil?.rol === "vendedor") {
+      query = query.eq("vendedor_id", user.id);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    return data;
   }
-
-  const { data, error } = await query;
-  if (error) throw error;
-
-  return data;
-}
 
 };
 

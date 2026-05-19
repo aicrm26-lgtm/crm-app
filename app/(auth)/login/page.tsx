@@ -30,7 +30,7 @@ export default function LoginPage() {
     .from("usuarios")
     .select("*")
     .eq("auth_id", user.id)
-    .single();
+    .maybeSingle();
 
   if (perfilError || !perfil) {
     await supabase.auth.signOut();

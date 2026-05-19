@@ -21,7 +21,7 @@ export const deudaService = {
     const { data: perfil } = await supabase
       .from("usuarios")
       .select("rol")
-      .eq("id", user.id)
+      .eq("auth_id", user.id)
       .single();
 
 

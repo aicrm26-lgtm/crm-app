@@ -20,8 +20,8 @@ export const useUser = () => {
         const { data: perfil } = await supabase
           .from("usuarios")
           .select("*")
-          .eq("id", session.user.id)
-          .single();
+          .eq("auth_id", session.user.id)
+          .maybeSingle();
 
         setPerfil(perfil);
       }
@@ -41,8 +41,8 @@ export const useUser = () => {
           const { data: perfil } = await supabase
             .from("usuarios")
             .select("*")
-            .eq("id", authUser.id)
-            .single();
+            .eq("auth_id", authUser.id)
+            .maybeSingle();
 
           setPerfil(perfil);
         } else {

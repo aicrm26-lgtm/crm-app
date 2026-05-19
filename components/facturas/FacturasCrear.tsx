@@ -45,7 +45,19 @@ export default function VentasPage() {
   
 
   const addProducto = (producto: any) => {
+     // 🔥 validar sin stock
+    if (producto.stock <= 0) {
+      alert("Sin stock disponible");
+      return;
+    }
+
   const existe = items.find((i) => i.id === producto.id);
+
+  // 🔥 validar máximo stock
+  if (existe && existe.cantidad >= producto.stock) {
+    alert("Stock máximo alcanzado");
+    return;
+  }
 
   if (existe) {
     setItems(

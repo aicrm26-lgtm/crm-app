@@ -24,6 +24,9 @@ export async function POST(req: Request) {
         email_confirm: true,
       });
 
+
+console.log("🔥 AUTH USER ID:", authData?.user?.id);
+
     if (authError) {
       return NextResponse.json(
         { error: authError.message },
@@ -39,13 +42,23 @@ export async function POST(req: Request) {
     const { error: perfilError } = await supabaseAdmin
       .from("usuarios")
       .insert({
-        id: authUser.id,
-        nombre: email,
         email,
+        nombre: email,
         rol,
         activo: true,
         sucursal_id: sucursal_id || null,
         punto_venta_id: punto_venta_id || null,
+        auth_id: authUser.id, // 🔥 ESTE ES EL QUE FALTABA
+      });
+
+      console.log("🧾 PERFIL ERROR FULL:", perfilError);
+
+      console.log("INSERT DATA:", {
+        email,
+        rol,
+        sucursal_id,
+        punto_venta_id,
+        auth_id: authUser.id,
       });
 
     if (perfilError) {

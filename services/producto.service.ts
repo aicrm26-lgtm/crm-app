@@ -18,7 +18,7 @@ export const productoService = {
     const { data: perfil } = await supabase
       .from("usuarios")
       .select("rol, sucursal_id")
-      .eq("id", user.id)
+      .eq("auth_id", user.id)
       .single();
 
     let query = supabase
@@ -53,7 +53,7 @@ export const productoService = {
     const { data: perfil } = await supabase
       .from("usuarios")
       .select("rol, sucursal_id")
-      .eq("id", user.id)
+      .eq("auth_id", user.id)
       .single();
 
     let sucursalId = producto.sucursal_id;
