@@ -16,7 +16,7 @@ export default function KpiCards({ data }: Props) {
       value: `$${data.ventasHoy}`,
     },
     {
-      title: "Clientes",
+      title: "Créditos activos",
       value: data.totalClientes,
     },
     {

@@ -62,17 +62,26 @@ export const usuarioService = {
       punto_venta_id?: string | null;
     }
   ) {
-    const { error } = await supabase
-      .from("usuarios")
-      .update({
-        email: data.email,
-        nombre: data.email,
-        rol: data.rol,
-        sucursal_id: data.sucursal_id || null,
-        punto_venta_id: data.punto_venta_id || null,
-      })
-      .eq("id", id);
+    const response = await fetch(
+      "/api/admin/update-user",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id,
+          ...data,
+        }),
+      }
+    );
 
-    if (error) throw new Error(error.message);
-  },
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error);
+    }
+
+    return result;
+  }
 };

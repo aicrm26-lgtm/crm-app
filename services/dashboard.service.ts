@@ -28,28 +28,32 @@ export const dashboardService = {
     const deudaTotal = ventas
     ?.reduce((acc, v) => acc + Number(v.saldo || 0), 0) || 0;
 
-    let clientesQuery = supabase
-      .from("clientes")
-      .select("id");
+    let deudaClientesQuery = supabase
+      .from("ventas")
+      .select("cliente_id")
+      .gt("saldo", 0);
 
     if (perfil.rol === "superadmin") {
       // todo
     }
     else if (perfil.rol === "admin") {
-      clientesQuery = clientesQuery.eq(
+      deudaClientesQuery = deudaClientesQuery.eq(
         "sucursal_id",
         perfil.sucursal_id
       );
     }
     else {
-      clientesQuery = clientesQuery.eq(
-        "created_by",
+      deudaClientesQuery = deudaClientesQuery.eq(
+        "vendedor_id",
         perfil.id
       );
     }
 
-    const { data: clientes } = await clientesQuery;
+    const { data: clientesDeuda } = await deudaClientesQuery;
 
+    const clientesConDeuda = new Set(
+      (clientesDeuda || []).map(v => v.cliente_id)
+    ).size;
 
     const hoy = new Date().toISOString().split("T")[0];
 
@@ -60,7 +64,7 @@ export const dashboardService = {
 
     return {
       ventasHoy,
-      totalClientes: clientes?.length || 0,
+      totalClientes: clientesConDeuda,
       deudaTotal,
       totalVentas: ventas?.length || 0,
     };

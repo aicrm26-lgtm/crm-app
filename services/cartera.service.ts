@@ -42,7 +42,7 @@ export const deudaService = {
       .gt("saldo", 0);
 
         // 🔥 vendedor → solo sus ventas
-    if (perfil?.rol === "superadmin") {
+      if (perfil?.rol === "superadmin") {
         // ve todo
       }
       else if (perfil?.rol === "admin") {
