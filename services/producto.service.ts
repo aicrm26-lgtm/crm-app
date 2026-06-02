@@ -27,7 +27,7 @@ export const productoService = {
       .order("created_at", { ascending: false });
 
     // 🔥 vendedor → solo productos de su sucursal
-    if (perfil?.rol !== "admin" && perfil?.rol !== "superadmin") {
+    if (perfil?.rol !== "superadmin") {
       query = query.eq("sucursal_id", perfil?.sucursal_id);
     }
 
@@ -59,7 +59,7 @@ export const productoService = {
     let sucursalId = producto.sucursal_id;
 
     // 🔥 vendedor → fuerza su propia sucursal
-    if (perfil?.rol !== "admin" && perfil?.rol !== "superadmin") {
+    if (perfil?.rol !== "superadmin") {
       sucursalId = perfil?.sucursal_id;
     }
 

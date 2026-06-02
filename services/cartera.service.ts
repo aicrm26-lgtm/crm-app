@@ -20,7 +20,7 @@ export const deudaService = {
     // 🔥 perfil interno
     const { data: perfil } = await supabase
       .from("usuarios")
-      .select("rol")
+      .select("rol, sucursal_id")
       .eq("auth_id", user.id)
       .single();
 
@@ -42,9 +42,21 @@ export const deudaService = {
       .gt("saldo", 0);
 
         // 🔥 vendedor → solo sus ventas
-    if (perfil?.rol !== "admin" && perfil?.rol !== "superadmin") {
-      query = query.eq("vendedor_id", user.id);
-    }
+    if (perfil?.rol === "superadmin") {
+        // ve todo
+      }
+      else if (perfil?.rol === "admin") {
+        query = query.eq(
+          "sucursal_id",
+          perfil.sucursal_id
+        );
+      }
+      else {
+        query = query.eq(
+          "vendedor_id",
+          user.id
+        );
+      }
 
     if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
       query = query.eq("sucursal_id", filtros.sucursalId);

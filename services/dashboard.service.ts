@@ -7,8 +7,20 @@ export const dashboardService = {
       .from("ventas")
       .select("total, created_at, saldo");
 
-    if (perfil.rol !== "admin") {
-      ventasQuery = ventasQuery.eq("vendedor_id", perfil.id);
+    if (perfil.rol === "superadmin") {
+      // todo
+    }
+    else if (perfil.rol === "admin") {
+      ventasQuery = ventasQuery.eq(
+        "sucursal_id",
+        perfil.sucursal_id
+      );
+    }
+    else {
+      ventasQuery = ventasQuery.eq(
+        "vendedor_id",
+        perfil.id
+      );
     }
 
     const { data: ventas } = await ventasQuery;
@@ -20,8 +32,20 @@ export const dashboardService = {
       .from("clientes")
       .select("id");
 
-    if (perfil.rol !== "admin") {
-      clientesQuery = clientesQuery.eq("created_by", perfil.id);
+    if (perfil.rol === "superadmin") {
+      // todo
+    }
+    else if (perfil.rol === "admin") {
+      clientesQuery = clientesQuery.eq(
+        "sucursal_id",
+        perfil.sucursal_id
+      );
+    }
+    else {
+      clientesQuery = clientesQuery.eq(
+        "created_by",
+        perfil.id
+      );
     }
 
     const { data: clientes } = await clientesQuery;
@@ -45,11 +69,23 @@ export const dashboardService = {
   async getVentasPorDia(perfil: any) {
 
   let query = supabase
-    .from("ventas")
-    .select("total, created_at");
+      .from("ventas")
+      .select("total, created_at, sucursal_id");
 
-  if (perfil.rol !== "admin") {
-    query = query.eq("vendedor_id", perfil.id);
+    if (perfil.rol === "superadmin") {
+    // todo
+  }
+  else if (perfil.rol === "admin") {
+    query = query.eq(
+      "sucursal_id",
+      perfil.sucursal_id
+    );
+  }
+  else {
+    query = query.eq(
+      "vendedor_id",
+      perfil.id
+    );
   }
 
   const { data } = await query;
@@ -79,6 +115,7 @@ export const dashboardService = {
       ventas (
         id,
         vendedor_id,
+        sucursal_id,
         clientes (
           nombre
         )
@@ -96,9 +133,19 @@ export const dashboardService = {
 
   let filtered = data;
 
-  if (perfil.rol !== "admin") {
+  if (perfil.rol === "superadmin") {
+    // todo
+  }
+  else if (perfil.rol === "admin") {
     filtered = data?.filter(
-      (d: any) => d.ventas?.vendedor_id === perfil.id
+      (d: any) =>
+        d.ventas?.sucursal_id === perfil.sucursal_id
+    );
+  }
+  else {
+    filtered = data?.filter(
+      (d: any) =>
+        d.ventas?.vendedor_id === perfil.id
     );
   }
 

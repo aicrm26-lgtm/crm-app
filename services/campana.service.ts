@@ -3,12 +3,34 @@ import { supabase } from "@/lib/supabase";
 export const campanaService = {
 
   async getAll() {
-    const { data, error } = await supabase
+
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth.user;
+
+    if (!user) throw new Error("No autenticado");
+
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("rol, sucursal_id")
+      .eq("auth_id", user.id)
+      .single();
+
+    let query = supabase
       .from("campanas")
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (perfil?.rol === "admin") {
+      query = query.eq(
+        "sucursal_id",
+        perfil.sucursal_id
+      );
+    }
+
+    const { data, error } = await query;
+
     if (error) throw new Error(error.message);
+
     return data;
   },
 
@@ -19,17 +41,36 @@ export const campanaService = {
     canal: string;
     clientes?: string[]
   }) {
+
+    const { data: auth } = await supabase.auth.getUser();
+
+    const user = auth.user;
+
+    if (!user) {
+      throw new Error("No autenticado");
+    }
+
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("id,rol, sucursal_id")
+      .eq("auth_id", user.id)
+      .single();
+      
     const { data, error } = await supabase
       .from("campanas")
       .insert({
         ...campana,
+
         estado: "borrador",
+
         clientes: Array.isArray(campana.clientes)
-        ? campana.clientes
-        : []
+          ? campana.clientes
+          : [],
+
+        sucursal_id: perfil?.sucursal_id,
+        vendedor_id: perfil?.id,
       })
       .select()
-      //
       .single();
 
     if (error) throw new Error(error.message);
@@ -143,6 +184,15 @@ if (campana.clientes?.length > 0) {
     sucursalId?: string;
     puntoVentaId?: string;
   }) {
+
+    const { data: auth } = await supabase.auth.getUser();
+
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("rol, sucursal_id")
+      .eq("auth_id", auth.user?.id)
+      .single();
+
     let query = supabase
       .from("ventas")
       .select(`
@@ -176,6 +226,13 @@ if (campana.clientes?.length > 0) {
         )
       `)
       .gt("saldo", 0);
+
+    if (perfil?.rol === "admin") {
+      query = query.eq(
+        "sucursal_id",
+        perfil.sucursal_id
+      );
+    } 
 
     if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
       query = query.eq("sucursal_id", filtros.sucursalId);
