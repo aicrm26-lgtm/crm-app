@@ -17,7 +17,9 @@ export default function ConfiguracionPage() {
 
   const [nombrePunto, setNombrePunto] = useState("");
   const [sucursalId, setSucursalId] = useState("");
-
+  const esAdmin =["admin", "superadmin"].includes(perfil?.rol || "");
+  const esSuperAdmin = perfil?.rol === "superadmin";
+  const esAdminSucursal = perfil?.rol === "admin";
 
   const load = async () => {
     try {
@@ -41,7 +43,7 @@ export default function ConfiguracionPage() {
       return;
     }
 
-    if (perfil?.rol !== "admin") {
+    if (!esAdmin) {
       router.replace("/ventas");
       return;
     }
@@ -51,33 +53,64 @@ export default function ConfiguracionPage() {
 
   const handleCreateSucursal = async () => {
     if (!nombreSucursal) return;
-    await configuracionService.createSucursal({
-      nombre: nombreSucursal,
-      ciudad: ciudadSucursal,
-    });
-    setNombreSucursal("");
-    setCiudadSucursal("");
-    load();
+
+    try {
+      await configuracionService.createSucursal({
+        nombre: nombreSucursal,
+        ciudad: ciudadSucursal,
+      });
+
+      setNombreSucursal("");
+      setCiudadSucursal("");
+
+      load();
+
+      alert("Sucursal creada ✅");
+
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
 
   const handleCreatePunto = async () => {
-    if (!nombrePunto || !sucursalId) return;
-    await configuracionService.createPuntoVenta({
-      nombre: nombrePunto,
-      sucursal_id: sucursalId,
-    });
-    setNombrePunto("");
-    setSucursalId("");
-    load();
+    if (!nombrePunto) return;
+
+    const sucursalDestino =
+    esAdminSucursal
+      ? perfil?.sucursal_id
+      : sucursalId;
+
+    if (!sucursalDestino) {
+      alert("Selecciona una sucursal");
+      return;
+    } 
+
+    try {
+      await configuracionService.createPuntoVenta({
+        nombre: nombrePunto,
+        sucursal_id: sucursalDestino,
+      });
+
+      setNombrePunto("");
+      setSucursalId("");
+
+      load();
+
+      alert("Punto de venta creado ✅");
+
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
 
   if (loading) return <div>Cargando...</div>;
   if (!user) return null;
-  if (perfil?.rol !== "admin") return null;
+  if (!esAdmin) return null;
   
 
   return (
     <div className="p-6 text-white grid grid-cols-1 md:grid-cols-2 gap-6">
+      {esSuperAdmin && (
       <div className="border border-blue-900 p-4 rounded-xl space-y-3">
         <h2 className="text-xl font-bold">Sucursales</h2>
 
@@ -108,6 +141,7 @@ export default function ConfiguracionPage() {
           </div>
         ))}
       </div>
+      )}
 
       <div className="border border-blue-900 p-4 rounded-xl space-y-3">
         <h2 className="text-xl font-bold">Puntos de venta</h2>
@@ -119,18 +153,23 @@ export default function ConfiguracionPage() {
           className="input-neon w-full p-2 rounded"
         />
 
+        {esSuperAdmin && (
         <select
-          value={sucursalId}
-          onChange={(e) => setSucursalId(e.target.value)}
-          className="input-neon w-full p-2 rounded"
-        >
-          <option value="">Selecciona sucursal</option>
-          {sucursales.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nombre}
+            value={sucursalId}
+            onChange={(e) => setSucursalId(e.target.value)}
+            className="input-neon w-full p-2 rounded"
+          >
+            <option value="">
+              Selecciona sucursal
             </option>
-          ))}
-        </select>
+
+            {sucursales.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nombre}
+              </option>
+            ))}
+          </select>
+        )}
 
         <button
           onClick={handleCreatePunto}

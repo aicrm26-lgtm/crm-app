@@ -30,6 +30,7 @@
     };
 
     const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);  
+    const esAdmin =["admin", "superadmin"].includes(perfil?.rol || "" );
 
     useEffect(() => {
       if (loading) return;
@@ -39,7 +40,7 @@
         return;
       }
 
-      if (perfil?.rol !== "admin") {
+      if (!esAdmin) {
         router.replace("/facturas");
       }
     }, [user, perfil, loading, router]);

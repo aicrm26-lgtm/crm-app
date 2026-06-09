@@ -18,10 +18,17 @@ export const ventaService = {
       .eq("auth_id", user.id)
       .single();
 
-    let sucursalFinal = perfil?.sucursal_id;
+    let sucursalFinal;
 
     if (perfil?.rol === "superadmin") {
-      sucursalFinal = data.sucursal_id ?? perfil?.sucursal_id;
+      if (!data.sucursal_id) {
+        throw new Error("Selecciona una sucursal");
+      }
+      sucursalFinal = data.sucursal_id;
+    }
+
+    else {
+      sucursalFinal = perfil?.sucursal_id;
     }
 
     if (!sucursalFinal) {

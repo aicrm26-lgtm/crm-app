@@ -1,5 +1,5 @@
 "use client";
-
+import { supabase } from "@/lib/supabase";
 import { useState, useEffect } from "react";
 import { clienteService } from "@/services/cliente.service";
 import { productoService } from "@/services/producto.service";
@@ -10,6 +10,7 @@ import VentaProductos from "@/components/ventas/venta-productos";
 import VentaCarrito from "@/components/ventas/venta-carrito";
 import VentaCuotas from "@/components/ventas/venta-cuotas";
 import { ventaService } from "@/services/factura.service";
+import { sucursalService } from "@/services/sucursal.service";
 
 export default function VentasPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -31,10 +32,32 @@ export default function VentasPage() {
       (c.cedula || "").includes(clienteSearch)
     )
   : [];
+  const [perfil, setPerfil] = useState<any>(null);
+  const [sucursalId, setSucursalId] = useState("");
+  const [sucursales, setSucursales] = useState<any[]>([]);
 
   useEffect(() => {
     load();
+    loadPerfil();
+    loadSucursales();
   }, []);
+
+  const loadPerfil = async () => {
+    const { data: auth } = await supabase.auth.getUser();
+
+    const { data } = await supabase
+      .from("usuarios")
+      .select("rol")
+      .eq("auth_id", auth.user?.id)
+      .single();
+
+    setPerfil(data);
+  };
+
+  const loadSucursales = async () => {
+    const data = await sucursalService.getAll();
+    setSucursales(data || []);
+  };
   
 
   const load = async () => {
@@ -82,47 +105,47 @@ export default function VentasPage() {
       <h1 className="text-3xl font-bold">Nueva Factura</h1>
 
       <div>
-  <h2 className="font-bold mb-2">Cliente</h2>
+    <h2 className="font-bold mb-2">Cliente</h2>
 
-  <input
-    placeholder="Buscar cliente por nombre, cédula o teléfono..."
-    className="input-neon w-full p-2 rounded mb-2"
-    value={clienteSearch}
-    onChange={(e) => setClienteSearch(e.target.value)}
-  />
+    <input
+      placeholder="Buscar cliente por nombre, cédula o teléfono..."
+      className="input-neon w-full p-2 rounded mb-2"
+      value={clienteSearch}
+      onChange={(e) => setClienteSearch(e.target.value)}
+    />
 
-  <div className="max-h-40 overflow-y-auto border border-blue-900 rounded">
-    {filteredClientes.map((c: any) => (
-    <div
-    key={c.id}
-    onClick={() => {
-      setClienteId(c.id);
-      setClienteSearch(c.nombre);
-      setTipo("");
-      setItems([]);
-      setClienteSearch("");
-    }}
-    className={`p-2 cursor-pointer ${
-      clienteId === c.id ? "bg-blue-600" : "hover:bg-[#0f172a]"
-    }`}
-  >
-    {c.nombre}
-  </div>
-    ))}
-  </div>
+    <div className="max-h-40 overflow-y-auto border border-blue-900 rounded">
+      {filteredClientes.map((c: any) => (
+      <div
+      key={c.id}
+      onClick={() => {
+        setClienteId(c.id);
+        setClienteSearch(c.nombre);
+        setTipo("");
+        setItems([]);
+        setClienteSearch("");
+      }}
+      className={`p-2 cursor-pointer ${
+        clienteId === c.id ? "bg-blue-600" : "hover:bg-[#0f172a]"
+      }`}
+    >
+      {c.nombre}
+    </div>
+      ))}
+    </div>
 
-  {clienteSearch && filteredClientes.length === 0 && (
-  <button
-    onClick={() => setShowClienteForm(true)}
-    className="mt-2 text-blue-400"
-  >
-    ➕ Crear cliente
-  </button>
-)}
+    {clienteSearch && filteredClientes.length === 0 && (
+    <button
+        onClick={() => setShowClienteForm(true)}
+        className="mt-2 text-blue-400"
+      >
+        ➕ Crear cliente
+    </button>
+    )}
 
-  {showClienteForm && (
-<div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 overflow-y-auto">    
-<div className="bg-[#020617] border border-blue-900 p-6 rounded-xl w-full max-w-xl relative max-h-[90vh] overflow-y-auto">      
+    {showClienteForm && (
+    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 overflow-y-auto">    
+    <div className="bg-[#020617] border border-blue-900 p-6 rounded-xl w-full max-w-xl relative max-h-[90vh] overflow-y-auto">      
       {/* cerrar */}
       <button
         onClick={() => setShowClienteForm(false)}
@@ -146,21 +169,39 @@ export default function VentasPage() {
 )}
 </div>
 
-{clienteId && (
-  <div className="mt-4">
-    <h2 className="font-bold mb-2">Tipo de venta</h2>
+    {clienteId && (
+      <div className="mt-4">
+        <h2 className="font-bold mb-2">Tipo de venta</h2>
 
-    <select
-      value={tipo}
-      onChange={(e) => setTipo(e.target.value)}
-      className="input-neon p-2 rounded w-full"
-    >
-      <option value="">Seleccione tipo</option>
-      <option value="contado">Contado</option>
-      <option value="credito">Crédito</option>
-    </select>
-  </div>
-)}
+        <select
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value)}
+          className="input-neon p-2 rounded w-full"
+        >
+          <option value="">Seleccione tipo</option>
+          <option value="contado">Contado</option>
+          <option value="credito">Crédito</option>
+        </select>
+      </div>
+    )}
+    {perfil?.rol === "superadmin" && (
+      <div className="mt-4">
+        <h2 className="font-bold mb-2">Sucursal</h2>
+
+        <select
+          value={sucursalId}
+          onChange={(e) => setSucursalId(e.target.value)}
+          className="input-neon p-2 rounded w-full"
+        >
+          <option value="">Selecciona sucursal</option>
+          {sucursales.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+    )}
 
       {/* PRODUCTOS */}
             {clienteId && tipo && (
@@ -186,12 +227,17 @@ export default function VentasPage() {
             clienteId,
             tipo: "contado",
             total,
+            sucursal_id: perfil?.rol === "superadmin" ? sucursalId : undefined,
             items: items.map((i) => ({
               producto_id: i.id,
               cantidad: i.cantidad,
               precio: i.precio,
             })),
           });
+          if (perfil?.rol === "superadmin" && !sucursalId) {
+            alert("Debes seleccionar una sucursal");
+            return;
+          }
           alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
 
           setClienteId("");
@@ -213,12 +259,13 @@ export default function VentasPage() {
     total={total}
     onClose={() => setShowCredito(false)}
     onConfirm={async (data) => {
-  try {
-    
-    const venta = await ventaService.create({
+    try {
+      
+      const venta = await ventaService.create({
       clienteId,
       tipo: tipo as "contado" | "credito",
       total,
+      sucursal_id: perfil?.rol === "superadmin" ? sucursalId : undefined,
       items: items.map((i) => ({
         producto_id: i.id,
         cantidad: i.cantidad,

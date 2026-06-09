@@ -3,6 +3,52 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(req: Request) {
   try {
+
+    const authHeader = req.headers.get("authorization");
+
+    if (!authHeader) {
+      return NextResponse.json(
+        { error: "No autorizado" },
+        { status: 401 }
+      );
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+
+    const {
+      data: { user },
+      error: authUserError,
+    } = await supabaseAdmin.auth.getUser(token);
+
+    if (authUserError || !user) {
+      return NextResponse.json(
+        { error: "Sesión inválida" },
+        { status: 401 }
+      );
+    }
+
+    const { data: perfil } = await supabaseAdmin
+      .from("usuarios")
+      .select("*")
+      .eq("auth_id", user.id)
+      .single();
+
+    if (!perfil) {
+      return NextResponse.json(
+        { error: "Perfil no encontrado" },
+        { status: 403 }
+      );
+    }
+
+    if (
+      !["superadmin", "admin"].includes(perfil.rol)
+    ) {
+      return NextResponse.json(
+        { error: "No autorizado" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
 
     const {
@@ -12,6 +58,19 @@ export async function POST(req: Request) {
       sucursal_id,
       punto_venta_id,
     } = body;
+
+    if (
+      perfil.rol === "admin" &&
+      ["admin", "superadmin"].includes(rol)
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "No tienes permisos para asignar administradores",
+        },
+        { status: 403 }
+      );
+    }
 
     // buscar usuario interno
     const { data: usuario, error: usuarioError } =

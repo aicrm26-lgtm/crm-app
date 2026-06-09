@@ -32,19 +32,17 @@ export default function MiembrosPage() {
   const requierePuntoVenta =
     rol === "vendedor";
 
-  // 🔒 proteger (solo admin)
+  const esAdmin =["admin", "superadmin"].includes(perfil?.rol || ""); 
+
+  //  proteger (solo admin)
   useEffect(() => {
     if (loading) return;
 
-    if (!user) {
-      router.replace("/login");
-      return;
+    if (esAdmin) {
+      load();
+      loadCatalogos();
     }
-
-    if (!["superadmin", "admin"].includes(perfil?.rol)) {
-      router.replace("/ventas");
-    }
-  }, [user, perfil, loading]);
+  }, [esAdmin, loading]);
 
   const load = async () => {
     const data = await usuarioService.getAll();

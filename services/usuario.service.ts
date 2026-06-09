@@ -1,39 +1,19 @@
 import { supabase } from "@/lib/supabase";
 export const usuarioService = {
   async getAll() {
-    const { data, error } = await supabase
-      .from("usuarios")
-      .select(`
-        *,
-        sucursal:sucursal_id (
-          id,
-          nombre
-        ),
-        punto:punto_venta_id (
-          id,
-          nombre
-        )
-      `)
-      .order("created_at", { ascending: false });
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-    if (error) throw new Error(error.message);
-    return data;
-  },
-
-  async create(data: {
-    email: string;
-    password: string;
-    rol: string;
-    sucursal_id?: string;
-    punto_venta_id?: string;
-  }) {
-    const response = await fetch("/api/admin/create", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    const response = await fetch(
+      "/api/admin/users",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+      }
+    );
 
     const result = await response.json();
 
@@ -43,6 +23,36 @@ export const usuarioService = {
 
     return result;
   },
+
+  async create(data: {
+      email: string;
+      password: string;
+      rol: string;
+      sucursal_id?: string;
+      punto_venta_id?: string;
+    }) {
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const response = await fetch("/api/admin/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error);
+      }
+
+      return result;
+},
 
   async toggleActivo(id: string, activo: boolean) {
     const { error } = await supabase
@@ -62,12 +72,17 @@ export const usuarioService = {
       punto_venta_id?: string | null;
     }
   ) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
     const response = await fetch(
       "/api/admin/update-user",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+           Authorization: `Bearer ${session?.access_token}`,
         },
         body: JSON.stringify({
           id,

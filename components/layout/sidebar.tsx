@@ -16,6 +16,11 @@ export default function Sidebar() {
       : "text-gray-400 hover:bg-[#0f172a]"
     }`;
 
+  const esAdmin =
+  ["admin", "superadmin"].includes(
+    perfil?.rol || ""
+  );
+
   if (loading) {
     return <div className="text-gray-400 p-4">Cargando...</div>;
   }
@@ -68,7 +73,7 @@ export default function Sidebar() {
           )}
 
           {/* 🔥 SOLO ADMIN */}
-          {perfil?.rol === "admin" && (
+          {esAdmin && (
             <>
               <div
                 onClick={() => router.push("/campanas")}

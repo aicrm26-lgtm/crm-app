@@ -3,6 +3,55 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(req: Request) {
   try {
+
+    const authHeader = req.headers.get("authorization");
+
+    if (!authHeader) {
+    return NextResponse.json(
+      { error: "No autorizado" },
+      { status: 401 }
+    );
+  }
+
+  const token = authHeader.replace("Bearer ", "");
+
+  const {
+    data: { user },
+    error: authUserError,
+  } = await supabaseAdmin.auth.getUser(token);
+
+  if (authUserError || !user) {
+    return NextResponse.json(
+      { error: "Sesión inválida" },
+      { status: 401 }
+    );
+  }
+
+  const { data: perfil, error: perfilErrorAuth } =
+    await supabaseAdmin
+      .from("usuarios")
+      .select("*")
+      .eq("auth_id", user.id)
+      .single();
+
+  if (perfilErrorAuth || !perfil) {
+    return NextResponse.json(
+      { error: "Perfil no encontrado" },
+      { status: 403 }
+    );
+  }
+
+  if (
+    !["superadmin", "admin"].includes(perfil.rol)
+  ) {
+    return NextResponse.json(
+      {
+        error: "No autorizado",
+      },
+      { status: 403 }
+    );
+  }
+
     const body = await req.json();
 
     const {
@@ -12,10 +61,25 @@ export async function POST(req: Request) {
       sucursal_id,
       punto_venta_id,
     } = body;
+    // ADMIN NO PUEDE CREAR ADMINS NI SUPERADMINS
+
+  if (
+    perfil.rol === "admin" &&
+    ["admin", "superadmin"].includes(rol)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "No tienes permisos para crear administradores, solo superAdmin",
+      },
+      { status: 403 }
+    );
+  }
 
     // =============================
     // 1. crear usuario auth
     // =============================
+  
 
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
@@ -24,8 +88,6 @@ export async function POST(req: Request) {
         email_confirm: true,
       });
 
-
-console.log("🔥 AUTH USER ID:", authData?.user?.id);
 
     if (authError) {
       return NextResponse.json(
@@ -51,15 +113,6 @@ console.log("🔥 AUTH USER ID:", authData?.user?.id);
         auth_id: authUser.id, // 🔥 ESTE ES EL QUE FALTABA
       });
 
-      console.log("🧾 PERFIL ERROR FULL:", perfilError);
-
-      console.log("INSERT DATA:", {
-        email,
-        rol,
-        sucursal_id,
-        punto_venta_id,
-        auth_id: authUser.id,
-      });
 
     if (perfilError) {
       // rollback
