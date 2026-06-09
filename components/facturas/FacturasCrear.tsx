@@ -223,6 +223,12 @@ export default function VentasPage() {
         setShowCredito(true);
       } else {
         try {
+
+          if (perfil?.rol === "superadmin" && !sucursalId) {
+            alert("Debes seleccionar una sucursal");
+            return;
+          }
+
           const venta = await ventaService.create({
             clienteId,
             tipo: "contado",
@@ -234,10 +240,7 @@ export default function VentasPage() {
               precio: i.precio,
             })),
           });
-          if (perfil?.rol === "superadmin" && !sucursalId) {
-            alert("Debes seleccionar una sucursal");
-            return;
-          }
+          
           alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
 
           setClienteId("");
@@ -260,6 +263,11 @@ export default function VentasPage() {
     onClose={() => setShowCredito(false)}
     onConfirm={async (data) => {
     try {
+
+      if (perfil?.rol === "superadmin" && !sucursalId) {
+        alert("Debes seleccionar una sucursal");
+        return;
+      }
       
       const venta = await ventaService.create({
       clienteId,
