@@ -8,8 +8,8 @@
   import { useUser } from "@/hooks/useUser";
   import { useRouter } from "next/navigation";
   import DeudaDetalleModal from "@/components/deudas/deuda-detalle-modal";
-
-
+  import { puntoVentaService } from "@/services/punto-venta.service";
+  import { sucursalService } from "@/services/sucursal.service";
 
   export default function CampanasPage() {
     const [campanas, setCampanas] = useState<Campana[]>([]);
@@ -17,20 +17,37 @@
     const [detalle, setDetalle] = useState<any[]>([]);
     const { user, perfil, loading } = useUser();
     const router = useRouter();
-    const loadDetalle = async () => {
-    const data = await campanaService.getClientesConDeudaDetalle();
-    setDetalle(data);
+    const loadDetalle = async (
+      sucursal = sucursalId,
+      punto = puntoVentaId
+    ) => {
+      const data =
+        await campanaService.getClientesConDeudaDetalle({
+          sucursalId: sucursal,
+          puntoVentaId: punto,
+        });
+
+      setDetalle(data);
     };
-
     const [clientesSeleccionados, setClientesSeleccionados] = useState<string[]>([]);
-
     const load = async () => {
       const data = await campanaService.getAll();
       setCampanas(data);
     };
-
     const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);  
     const esAdmin =["admin", "superadmin"].includes(perfil?.rol || "" );
+    const [puntosVenta, setPuntosVenta] = useState<any[]>([]);   
+    const loadPuntosVenta = async () => {
+      const data = await puntoVentaService.getAll();
+      setPuntosVenta(data);
+    };
+    const [sucursales, setSucursales] = useState<any[]>([]);
+    const [sucursalId, setSucursalId] = useState("todos");
+    const [puntoVentaId, setPuntoVentaId] = useState("todos");
+    const loadSucursales = async () => {
+      const data = await sucursalService.getAll();
+      setSucursales(data);
+    };
 
     useEffect(() => {
       if (loading) return;
@@ -47,8 +64,13 @@
 
     useEffect(() => {
       load();
-      loadDetalle();
+      loadPuntosVenta();
+      loadSucursales();
     }, []);
+
+    useEffect(() => {
+      loadDetalle();
+    }, [sucursalId, puntoVentaId]);
 
     if (!user) return null;
 
@@ -67,10 +89,19 @@
       <div className="space-y-6">
 
         {/* 1. Crear campaña */}
-
-        {detalle.length > 0 && (
           <ClientesImpactados
             data={detalle}
+            puntosVenta={puntosVenta}
+
+            sucursales={sucursales}
+            sucursalId={sucursalId}
+            setSucursalId={setSucursalId}
+
+            puntoVentaId={puntoVentaId}
+            setPuntoVentaId={setPuntoVentaId}
+
+            esSuperAdmin={perfil?.rol === "superadmin"}
+
             onVerDetalle={(id) => {
               const venta = detalle.find((v) => v.id === id);
               setVentaSeleccionada(venta);
@@ -82,7 +113,14 @@
               setClientesImpactados(count);
             }}
           />
-        )}
+
+          {detalle.length === 0 && (
+            <div className="text-center py-6 text-gray-400">
+              No hay clientes con deuda para los filtros seleccionados
+            </div>
+          )}
+
+          
 
         {/* 2. Vista previa (impacto) */}
         <div className="border border-yellow-500 p-3 rounded">

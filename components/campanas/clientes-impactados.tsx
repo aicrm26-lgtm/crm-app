@@ -3,28 +3,44 @@ import { useEffect, useState } from "react";
 
 interface Props {
   data: any[];
+  puntosVenta: any[];
+
+  sucursales: any[];
+  sucursalId: string;
+  setSucursalId: (id: string) => void;
+
+  puntoVentaId: string;
+  setPuntoVentaId: (id: string) => void;
+
+  esSuperAdmin: boolean;
+
   onVerDetalle: (id: string) => void;
   onSeleccionarClientes: (ids: string[]) => void;
   onActualizarImpactados: (count: number) => void;
-
-  sucursalId?: string;
-  puntoVentaId?: string;
-
 }
 
 export default function ClientesImpactados({
   data,
+  puntosVenta,
+
+  sucursales,
+  sucursalId,
+  setSucursalId,
+
+  puntoVentaId,
+  setPuntoVentaId,
+
+  esSuperAdmin,
+
   onVerDetalle,
   onSeleccionarClientes,
   onActualizarImpactados
-}: Props) {
+}: Props){
   const [filtro, setFiltro] = useState("todos");
   const [filtroFecha, setFiltroFecha] = useState("todas");
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const hoy = new Date();
-
-
-
+  
   useEffect(() => {
     onSeleccionarClientes(seleccionados);
   }, [seleccionados, onSeleccionarClientes]);
@@ -53,7 +69,6 @@ export default function ClientesImpactados({
     if (filtroFecha === "7" && diffDias > 7) return false;
     if (filtroFecha === "30" && diffDias > 30) return false;
     if (filtroFecha === "90" && diffDias > 90) return false;
-
     return true;
   });
 
@@ -70,29 +85,94 @@ export default function ClientesImpactados({
     );
   };
 
+  const puntosFiltrados =
+  sucursalId === "todos"
+    ? puntosVenta
+    : puntosVenta.filter(
+        (p) => p.sucursal_id === sucursalId
+      );
+
   return (
     <div className="border border-blue-900 p-4 rounded-xl">
-      <div className="mb-3">
-        <select
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-          className="input-neon w-full"
-        >
-          <option value="todos">Todos</option>
-          <option value="vencidos">Cuotas vencidas</option>
-          <option value="alDia">Al día</option>
-        </select>
+      <div className="border border-gray-800 rounded-lg p-3 mb-4">
+        <h3 className="font-semibold mb-3">
+          Filtros de segmentación
+        </h3>
 
-        <select
-          value={filtroFecha}
-          onChange={(e) => setFiltroFecha(e.target.value)}
-          className="input-neon w-full mt-2"
-        >
-          <option value="todas">Todas las fechas</option>
-          <option value="7">Últimos 7 días</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="90">Últimos 90 días</option>
-        </select>
+        <div className={`grid gap-3 ${esSuperAdmin
+            ? "grid-cols-1 md:grid-cols-4"
+            : "grid-cols-1 md:grid-cols-3"
+        }`}
+>
+
+          <select
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+            className="input-neon"
+          >
+            <option value="todos">Todos</option>
+            <option value="vencidos">Cuotas vencidas</option>
+            <option value="alDia">Al día</option>
+          </select>
+
+          <select
+            value={filtroFecha}
+            onChange={(e) => setFiltroFecha(e.target.value)}
+            className="input-neon"
+          >
+            <option value="todas">Todas las fechas</option>
+            <option value="7">Últimos 7 días</option>
+            <option value="30">Últimos 30 días</option>
+            <option value="90">Últimos 90 días</option>
+          </select>
+
+            {esSuperAdmin && (
+              <select
+                value={sucursalId}
+                onChange={(e) => {
+                  setSucursalId(e.target.value);
+                  // resetear punto de venta
+                  setPuntoVentaId("todos");
+                  setSeleccionados([]);
+                }}
+                className="input-neon"
+              >
+                <option value="todos">
+                  Todas las sucursales
+                </option>
+
+                {sucursales.map((s) => (
+                  <option
+                    key={s.id}
+                    value={s.id}
+                  >
+                    {s.nombre}
+                  </option>
+                ))}
+              </select>
+            )}
+
+          {/* Punto de venta viene aquí */}
+          <select
+            value={puntoVentaId}
+            onChange={(e) => setPuntoVentaId(e.target.value)}
+            className="input-neon"
+          >
+            <option value="todos">
+              Todos los puntos
+            </option>
+
+            {puntosFiltrados.map((p) => (
+              <option
+                key={p.id}
+                value={p.id}
+              >
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+
+        </div>
       </div>
 
       <h2 className="font-bold mb-3">Clientes impactados</h2>

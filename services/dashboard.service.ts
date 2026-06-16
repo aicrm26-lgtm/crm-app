@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 export const dashboardService = {
-  async getKPIs(perfil: any) {
+  async getKPIs(perfil: any, puntoVentaId = "todos", miembroId = "todos") {
 
     let ventasQuery = supabase
       .from("ventas")
@@ -20,6 +20,20 @@ export const dashboardService = {
       ventasQuery = ventasQuery.eq(
         "vendedor_id",
         perfil.id
+      );
+    }
+
+    if (puntoVentaId !== "todos") {
+      ventasQuery = ventasQuery.eq(
+        "punto_venta_id",
+        puntoVentaId
+      );
+    }
+
+    if (miembroId !== "todos") {
+      ventasQuery = ventasQuery.eq(
+        "vendedor_id",
+        miembroId
       );
     }
 
@@ -49,6 +63,20 @@ export const dashboardService = {
       );
     }
 
+     if (puntoVentaId !== "todos") {
+      deudaClientesQuery = deudaClientesQuery.eq(
+        "punto_venta_id",
+        puntoVentaId
+      );
+    }
+
+    if (miembroId !== "todos") {
+      deudaClientesQuery = deudaClientesQuery.eq(
+        "vendedor_id",
+        miembroId
+      );
+    }
+
     const { data: clientesDeuda } = await deudaClientesQuery;
 
     const clientesConDeuda = new Set(
@@ -61,7 +89,6 @@ export const dashboardService = {
       ?.filter(v => v.created_at.startsWith(hoy))
       .reduce((acc, v) => acc + v.total, 0) || 0;
 
-
     return {
       ventasHoy,
       totalClientes: clientesConDeuda,
@@ -70,12 +97,22 @@ export const dashboardService = {
     };
   },
 
-  async getVentasPorDia(perfil: any) {
+  async getVentasPorDia(perfil: any,puntoVentaId = "todos", miembroId = "todos", cartera ="todas") {
 
   let query = supabase
       .from("ventas")
-      .select("total, created_at, sucursal_id");
-
+      .select(`
+          total,
+          saldo,
+          created_at,
+          sucursal_id,
+          punto_venta_id,
+          vendedor_id,
+          cuotas (
+            estado,
+            fecha_vencimiento
+          )
+        `)
     if (perfil.rol === "superadmin") {
     // todo
   }
@@ -92,11 +129,54 @@ export const dashboardService = {
     );
   }
 
+  if (puntoVentaId !== "todos") {
+    query = query.eq(
+      "punto_venta_id",
+      puntoVentaId
+    );
+  }
+
+  if (miembroId !== "todos") {
+    query = query.eq(
+      "vendedor_id",
+      miembroId
+    );
+  }
+
   const { data } = await query;
+
+  let ventas = data || [];
+
+  const hoy = new Date();
+
+  const tieneCuotaVencida = (venta: any) =>
+    venta.cuotas?.some(
+      (c: any) =>
+        c.estado !== "pagado" &&
+        new Date(c.fecha_vencimiento) < hoy
+    );
+
+    if (cartera === "alDia") {
+      ventas = ventas.filter(
+        (v) => !tieneCuotaVencida(v)
+      );
+    }
+
+    if (cartera === "conDeuda") {
+      ventas = ventas.filter(
+        (v) => Number(v.saldo) > 0
+      );
+    }
+
+    if (cartera === "vencida") {
+      ventas = ventas.filter(
+        (v) => tieneCuotaVencida(v)
+      );
+    }
 
   const grouped: Record<string, number> = {};
 
-  data?.forEach((v) => {
+  ventas.forEach((v) => {
     const fecha = v.created_at.split("T")[0];
 
     grouped[fecha] = (grouped[fecha] || 0) + v.total;
@@ -108,7 +188,7 @@ export const dashboardService = {
   }));
 },
 
-  async getDeudasVencidas(perfil: any) {
+  async getDeudasVencidas(perfil: any,puntoVentaId = "todos", miembroId = "todos") {
 
   let query = supabase
     .from("cuotas")
@@ -120,6 +200,7 @@ export const dashboardService = {
         id,
         vendedor_id,
         sucursal_id,
+        punto_venta_id,
         clientes (
           nombre
         )
@@ -152,6 +233,21 @@ export const dashboardService = {
         d.ventas?.vendedor_id === perfil.id
     );
   }
+
+  if (puntoVentaId !== "todos") {
+    filtered = filtered?.filter(
+      (d: any) =>
+        d.ventas?.punto_venta_id === puntoVentaId
+    );
+  }
+
+  if (miembroId !== "todos") {
+  filtered = filtered?.filter(
+    (d: any) =>
+      d.ventas?.vendedor_id === miembroId
+  );
+}
+  
 
   return filtered?.map((d: any) => ({
     cliente: d.ventas?.clientes?.nombre || "Sin cliente",
