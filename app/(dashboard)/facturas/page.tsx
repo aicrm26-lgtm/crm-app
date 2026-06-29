@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import FacturasCrear from "@/components/facturas/FacturasCrear";
 import FacturasEstado from "@/components/facturas/FacturasEstado";
 import { useUser } from "@/hooks/useUser";
 
-export default function FacturasPage() {
+function FacturasContent() {
   const searchParams = useSearchParams();
   const { perfil } = useUser();
   const esCobrador = perfil?.rol === "cobrador";
@@ -75,5 +75,13 @@ export default function FacturasPage() {
         : <FacturasEstado clienteId={clienteIdFiltro} />
       }
     </div>
+  );
+}
+
+export default function FacturasPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-white">Cargando...</div>}>
+      <FacturasContent />
+    </Suspense>
   );
 }
