@@ -35,7 +35,7 @@
       setCampanas(data);
     };
     const [ventaSeleccionada, setVentaSeleccionada] = useState<any>(null);  
-    const esAdmin =["admin", "superadmin"].includes(perfil?.rol || "" );
+    const esAdmin = ["admin", "superadmin", "cobrador"].includes(perfil?.rol || "");
     const [puntosVenta, setPuntosVenta] = useState<any[]>([]);   
     const loadPuntosVenta = async () => {
       const data = await puntoVentaService.getAll();

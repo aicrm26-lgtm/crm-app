@@ -55,7 +55,7 @@ export default function DeudaDetalleModal({ venta, onClose, onAbonar }: Props) {
          <h3 className="mt-4 font-bold">Productos</h3>
 
             <div className="space-y-2 mt-2">
-            {venta.venta_items?.map((item: any, i: number) => (
+            {(venta.items || venta.venta_items || []).map((item: any, i: number) => (
                 <div
                 key={`${item.producto_id}-${i}`}
                 className="flex justify-between border-b border-blue-900 py-1"

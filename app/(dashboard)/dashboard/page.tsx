@@ -97,74 +97,70 @@ export default function DashboardPage() {
   return (
     <div className="p-6 text-white space-y-6">
       <h1 className="text-3xl font-bold">Dashboard</h1>
-      <div className="flex gap-3">
+      {perfil?.rol === "superadmin" && (
+        <div className="flex gap-3">
           <select
             value={puntoVentaId}
-            onChange={(e) => {
-              setPuntoVentaId(e.target.value);
-              setMiembroId("todos");
-            }}
+            onChange={(e) => { setPuntoVentaId(e.target.value); setMiembroId("todos"); }}
             className="input-neon"
           >
-            <option value="todos">
-              Todos los puntos
-            </option>
-
+            <option value="todos">Todos los puntos</option>
             {puntosVenta.map((p) => (
-              <option
-                key={p.id}
-                value={p.id}
-              >
-                {p.nombre}
-              </option>
+              <option key={p.id} value={p.id}>{p.nombre}</option>
             ))}
           </select>
 
           <select
             value={miembroId}
-            onChange={(e) =>
-              setMiembroId(e.target.value)
-            }
+            onChange={(e) => setMiembroId(e.target.value)}
             className="input-neon"
           >
-            <option value="todos">
-              Todos los miembros
-            </option>
-
+            <option value="todos">Todos los miembros</option>
             {miembrosFiltrados.map((m) => (
-              <option
-                key={m.id}
-                value={m.id}
-              >
-                {m.nombre}
-              </option>
+              <option key={m.id} value={m.id}>{m.nombre}</option>
             ))}
           </select>
 
           <select
             value={cartera}
-            onChange={(e) =>
-              setCartera(e.target.value)
-            }
+            onChange={(e) => setCartera(e.target.value)}
             className="input-neon"
           >
-            <option value="todas">
-              Todas
-            </option>
-
-            <option value="alDia">
-              Al día
-            </option>
-
-            <option value="conDeuda">
-              Con deuda
-            </option>
-
-            <option value="vencida">
-              Vencida
-            </option>
+            <option value="todas">Todas</option>
+            <option value="alDia">Al día</option>
+            <option value="conDeuda">Con deuda</option>
+            <option value="vencida">Vencida</option>
           </select>
-      </div>
+        </div>
+      )}
+
+      {perfil?.rol === "admin" && (
+        <div className="flex gap-3">
+          <select
+            value={puntoVentaId}
+            onChange={(e) => { setPuntoVentaId(e.target.value); setMiembroId("todos"); }}
+            className="input-neon"
+          >
+            <option value="todos">Todos los puntos</option>
+            {puntosVenta
+              .filter((p) => p.sucursal_id === perfil.sucursal_id)
+              .map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre}</option>
+              ))}
+          </select>
+
+          <select
+            value={miembroId}
+            onChange={(e) => setMiembroId(e.target.value)}
+            className="input-neon"
+          >
+            <option value="todos">Todos los miembros</option>
+            {miembrosFiltrados.map((m) => (
+              <option key={m.id} value={m.id}>{m.nombre}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {!kpis && <p>Cargando...</p>}
 

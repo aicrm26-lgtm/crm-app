@@ -45,6 +45,21 @@ export default function LoginPage() {
     return;
   }
 
+  // Vendedor: si tiene inventario pendiente, va directo a confirmarlo
+  if (perfil.rol === "vendedor" && perfil.punto_venta_id) {
+    const { data: pendientes } = await supabase
+      .from("envios_inventario")
+      .select("id")
+      .eq("punto_venta_id", perfil.punto_venta_id)
+      .eq("estado", "pendiente")
+      .limit(1);
+
+    if (pendientes && pendientes.length > 0) {
+      router.push("/inventario");
+      return;
+    }
+  }
+
   router.push("/clientes");
 };
 

@@ -30,11 +30,14 @@ export const deudaService = {
       .select(`
         id,
         numero_factura,
+        created_at,
         total,
         saldo,
         sucursal_id,
         punto_venta_id,
-        clientes(nombre),
+        cliente_id,
+        clientes(nombre, cedula, telefono),
+        sucursales(nombre),
         cuotas(*, pagos(monto)),
         venta_items(cantidad, precio, productos(nombre))
       `)
@@ -45,17 +48,11 @@ export const deudaService = {
       if (perfil?.rol === "superadmin") {
         // ve todo
       }
-      else if (perfil?.rol === "admin") {
-        query = query.eq(
-          "sucursal_id",
-          perfil.sucursal_id
-        );
+      else if (perfil?.rol === "admin" || perfil?.rol === "cobrador") {
+        query = query.eq("sucursal_id", perfil.sucursal_id);
       }
       else {
-        query = query.eq(
-          "vendedor_id",
-          user.id
-        );
+        query = query.eq("vendedor_id", user.id);
       }
 
     if (filtros?.sucursalId && filtros.sucursalId !== "todos") {
@@ -84,10 +81,15 @@ export const deudaService = {
       return {
         id: v.id,
         numero_factura: v.numero_factura,
+        fecha: v.created_at,
+        cliente_id: v.cliente_id,
         cliente_nombre: v.clientes?.nombre,
+        cliente_cedula: v.clientes?.cedula,
+        cliente_telefono: v.clientes?.telefono,
         total: v.total,
         saldo: v.saldo,
         sucursal_id: v.sucursal_id,
+        sucursal_nombre: v.sucursales?.nombre,
         punto_venta_id: v.punto_venta_id,
         total_pagado: totalPagado,
         cuotas_pagadas: pagadas.length,

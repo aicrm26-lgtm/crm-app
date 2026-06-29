@@ -6,14 +6,15 @@ import { supabase } from "@/lib/supabase";
 interface Props {
   onSubmit: (data: any) => void;
   editingCliente?: any;
+  initialCedula?: string;
 }
 
-export default function ClienteForm({ onSubmit, editingCliente }: Props) {
+export default function ClienteForm({ onSubmit, editingCliente, initialCedula }: Props) {
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
   const [direccion, setDireccion] = useState("");
-  const [cedula, setCedula] = useState("");
+  const [cedula, setCedula] = useState(initialCedula || "");
 
   const [ref1Nombre, setRef1Nombre] = useState("");
   const [ref1Telefono, setRef1Telefono] = useState("");
@@ -169,10 +170,10 @@ export default function ClienteForm({ onSubmit, editingCliente }: Props) {
         value={ref1Telefono} onChange={(e) => setRef1Telefono(e.target.value)} required />
 
       <input placeholder="Nombre referencia 2" className="w-full border p-2 rounded"
-        value={ref2Nombre} onChange={(e) => setRef2Nombre(e.target.value)} required />
+        value={ref2Nombre} onChange={(e) => setRef2Nombre(e.target.value)} />
 
       <input placeholder="Teléfono referencia 2" className="w-full border p-2 rounded"
-        value={ref2Telefono} onChange={(e) => setRef2Telefono(e.target.value)} required />
+        value={ref2Telefono} onChange={(e) => setRef2Telefono(e.target.value)} />
 
       {/* DOCUMENTOS */}
       <h3 className="font-bold text-lg">🪪 Documentos</h3>

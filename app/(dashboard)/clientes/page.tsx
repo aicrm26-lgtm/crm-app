@@ -5,6 +5,7 @@
   import { Cliente } from "@/types/cliente";
   import ClienteForm from "@/components/clientes/cliente-form";
   import ClienteList from "@/components/clientes/cliente-list";
+  import CobradorClienteList from "@/components/clientes/cobrador-cliente-list";
   import { useRouter } from "next/navigation";
   import { useUser } from "@/hooks/useUser";
 
@@ -16,10 +17,12 @@
   const [showForm, setShowForm] = useState(false);
   const router = useRouter();
   const { user, perfil, loading } = useUser();
+  const esCobrador = perfil?.rol === "cobrador";
 
   const filteredClientes = clientes.filter((cliente) =>
     cliente.nombre.toLowerCase().includes(search.toLowerCase()) ||
-    cliente.telefono.includes(search)
+    cliente.telefono.includes(search) ||
+    (cliente.cedula || "").includes(search)
   );
 
   // 🔥 SOLO UN EFFECT PARA CONTROLAR TODO
@@ -100,11 +103,19 @@
         onChange={(e) => setSearch(e.target.value)}
       />
 
-      <ClienteList
-        clientes={filteredClientes}
-        onEdit={setEditingCliente}
-        onDelete={handleDelete}
-      />
+      {esCobrador ? (
+        <CobradorClienteList
+          clientes={clientes}
+          search={search}
+          onEdit={(c) => { setEditingCliente(c); setShowForm(true); }}
+        />
+      ) : (
+        <ClienteList
+          clientes={filteredClientes}
+          onEdit={setEditingCliente}
+          onDelete={handleDelete}
+        />
+      )}
     </div>
   );
 }

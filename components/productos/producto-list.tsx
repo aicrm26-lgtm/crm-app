@@ -1,6 +1,6 @@
 import { Producto } from "@/types/producto";
 
-export default function ProductoList({ productos, onEdit, onDelete }: any) {
+export default function ProductoList({ productos, onEdit, onDelete, readOnly = false }: any) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
       {productos.map((p: Producto) => (
@@ -19,21 +19,16 @@ export default function ProductoList({ productos, onEdit, onDelete }: any) {
           <p>${p.precio}</p>
           <p>Stock: {p.stock}</p>
 
-          <div className="flex gap-2 mt-2">
-            <button
-              onClick={() => onEdit(p)}
-              className="text-blue-400"
-            >
-              Editar
-            </button>
-
-            <button
-              onClick={() => onDelete(p.id)}
-              className="text-red-400"
-            >
-              Eliminar
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="flex gap-2 mt-2">
+              <button onClick={() => onEdit(p)} className="text-blue-400">
+                Editar
+              </button>
+              <button onClick={() => onDelete(p.id)} className="text-red-400">
+                Eliminar
+              </button>
+            </div>
+          )}
         </div>
       ))}
     </div>

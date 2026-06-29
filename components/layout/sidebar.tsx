@@ -16,10 +16,8 @@ export default function Sidebar() {
       : "text-gray-400 hover:bg-[#0f172a]"
     }`;
 
-  const esAdmin =
-  ["admin", "superadmin"].includes(
-    perfil?.rol || ""
-  );
+  const esAdmin = ["admin", "superadmin"].includes(perfil?.rol || "");
+  const esCobrador = perfil?.rol === "cobrador";
 
   if (loading) {
     return <div className="text-gray-400 p-4">Cargando...</div>;
@@ -37,6 +35,7 @@ export default function Sidebar() {
 
         <nav className="space-y-2">
 
+          {/* Clientes: todos excepto nadie — pero cobrador no puede eliminar */}
           <div
             onClick={() => router.push("/clientes")}
             className={linkClass("/clientes")}
@@ -44,44 +43,60 @@ export default function Sidebar() {
             Clientes
           </div>
 
-          <div
-            onClick={() => router.push("/productos")}
-            className={linkClass("/productos")}
-          >
-            Inventario
-          </div>
+          {/* Inventario: NO cobrador */}
+          {!esCobrador && (
+            <div
+              onClick={() => router.push("/inventario")}
+              className={linkClass("/inventario")}
+            >
+              Inventario
+            </div>
+          )}
 
-          
 
-          {/* 🔥 ADMIN + VENDEDOR */}
+          {/* Caja (contado): vendedor y admin */}
           {["admin", "superadmin", "vendedor"].includes(perfil?.rol || "") && (
+            <div
+              onClick={() => router.push("/caja")}
+              className={linkClass("/caja")}
+            >
+              Caja
+            </div>
+          )}
+
+          {/* Facturas: admin, vendedor, cobrador (cobrador solo ve Estado/Deudas) */}
+          {["admin", "superadmin", "vendedor", "cobrador"].includes(perfil?.rol || "") && (
             <div
               onClick={() => router.push("/facturas")}
               className={linkClass("/facturas")}
             >
-              Facturas
+              {esCobrador ? "Cobros" : "Facturas"}
             </div>
           )}
 
+          {/* Dashboard: no cobrador */}
           {["admin", "superadmin", "vendedor"].includes(perfil?.rol || "") && (
-                <div
-                  onClick={() => router.push("/dashboard")}
-                  className={linkClass("/dashboard")}
-                >
-                  Dashboard
-                </div>
+            <div
+              onClick={() => router.push("/dashboard")}
+              className={linkClass("/dashboard")}
+            >
+              Dashboard
+            </div>
           )}
 
-          {/* 🔥 SOLO ADMIN */}
+          {/* Campañas: admin + cobrador */}
+          {(esAdmin || esCobrador) && (
+            <div
+              onClick={() => router.push("/campanas")}
+              className={linkClass("/campanas")}
+            >
+              Campañas
+            </div>
+          )}
+
+          {/* Solo admin */}
           {esAdmin && (
             <>
-              <div
-                onClick={() => router.push("/campanas")}
-                className={linkClass("/campanas")}
-              >
-                Campañas
-              </div>
-
               <div
                 onClick={() => router.push("/configuracion")}
                 className={linkClass("/configuracion")}

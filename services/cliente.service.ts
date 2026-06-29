@@ -46,7 +46,14 @@ export const clienteService = {
       query = query.eq("sucursal_id", perfil.sucursal_id);
     }
 
-    // 🔥 vendedor/cobrador → solo sus clientes
+    // 🔥 cobrador → ve todos los clientes de su sucursal
+    else if (perfil?.rol === "cobrador") {
+      if (perfil?.sucursal_id) {
+        query = query.eq("sucursal_id", perfil.sucursal_id);
+      }
+    }
+
+    // 🔥 vendedor → solo sus propios clientes
     else {
       query = query.eq("created_by", user.id);
     }
