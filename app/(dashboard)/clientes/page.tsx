@@ -13,7 +13,13 @@ export default function ClientesPage() {
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const { user, perfil, loading } = useUser();
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
   const esCobrador = perfil?.rol === "cobrador";
 
   const filteredClientes = clientes.filter((cliente) =>
@@ -37,8 +43,10 @@ export default function ClientesPage() {
       if (editingCliente) {
         await clienteService.update(editingCliente.id, data);
         setEditingCliente(null);
+        showToast("Cliente actualizado correctamente");
       } else {
         await clienteService.create(data);
+        showToast("Cliente creado correctamente");
       }
       await loadClientes();
       setShowForm(false);
@@ -106,6 +114,14 @@ export default function ClientesPage() {
           onEdit={(c) => { setEditingCliente(c); setShowForm(true); }}
           onDelete={handleDelete}
         />
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl shadow-emerald-900/40 animate-fade-in">
+          <span className="text-lg">✓</span>
+          <span className="font-medium text-sm">{toast}</span>
+        </div>
       )}
 
       {/* Modal */}

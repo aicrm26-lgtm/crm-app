@@ -48,11 +48,11 @@ export const deudaService = {
 
     const tipoFiltro = filtros?.tipo ?? "credito";
     if (tipoFiltro === "credito") {
-      query = query.eq("tipo", "credito").gt("saldo", 0);
+      query = query.eq("tipo", "credito");
     } else if (tipoFiltro === "contado") {
       query = query.eq("tipo", "contado");
     }
-    // "todos" → sin filtro de tipo ni saldo
+    // "todos" → sin filtro de tipo
 
         // 🔥 vendedor → solo sus ventas
       if (perfil?.rol === "superadmin") {

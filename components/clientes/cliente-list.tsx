@@ -55,7 +55,9 @@ export default function ClienteList({ clientes, onEdit, onDelete }: Props) {
   const puedeEliminar = !esCobrador && !esVendedor;
 
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [detalleId, setDetalleId] = useState<string | null>(null);
   const clienteAEliminar = clientes.find(c => c.id === confirmId);
+  const clienteDetalle = clientes.find(c => c.id === detalleId);
 
   const irHistorial = (c: Cliente) =>
     router.push(`/facturas?clienteId=${c.id}&clienteNombre=${encodeURIComponent(c.nombre)}`);
@@ -139,7 +141,19 @@ export default function ClienteList({ clientes, onEdit, onDelete }: Props) {
 
               {/* Acciones */}
               <div className="flex items-center gap-1.5 justify-end">
-                {/* Historial — acción primaria */}
+                {/* Detalle — ver docs */}
+                <button
+                  onClick={() => setDetalleId(c.id)}
+                  title="Ver detalle"
+                  className="w-8 h-8 rounded-lg bg-blue-900/30 border border-blue-800/40 text-blue-400 hover:bg-blue-600/30 hover:border-blue-500 hover:text-white transition-all flex items-center justify-center"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+
+              {/* Historial — acción primaria */}
                 <button
                   onClick={() => irHistorial(c)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-300 hover:bg-blue-600/50 hover:border-blue-400 hover:text-white transition-all text-xs font-medium"
@@ -186,6 +200,86 @@ export default function ClienteList({ clientes, onEdit, onDelete }: Props) {
           onCancel={() => setConfirmId(null)}
           onConfirm={() => { onDelete(confirmId); setConfirmId(null); }}
         />
+      )}
+
+      {/* Modal detalle cliente */}
+      {detalleId && clienteDetalle && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#060f1e] border border-blue-900/60 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="px-6 pt-6 pb-4 border-b border-blue-900/40 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-full ${avatarColor(clienteDetalle.nombre)} flex items-center justify-center text-white text-sm font-bold`}>
+                  {iniciales(clienteDetalle.nombre)}
+                </div>
+                <div>
+                  <p className="text-white font-bold">{clienteDetalle.nombre}</p>
+                  <p className="text-blue-300/40 text-xs font-mono">CC {clienteDetalle.cedula || "—"}</p>
+                </div>
+              </div>
+              <button onClick={() => setDetalleId(null)} className="text-blue-400/40 hover:text-white text-xl">✕</button>
+            </div>
+
+            <div className="px-6 py-5 space-y-5">
+              {/* Info */}
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                {clienteDetalle.telefono && (
+                  <div><p className="text-blue-300/40 text-xs mb-0.5">Teléfono</p><p className="text-white">{clienteDetalle.telefono}</p></div>
+                )}
+                {clienteDetalle.email && (
+                  <div><p className="text-blue-300/40 text-xs mb-0.5">Email</p><p className="text-white truncate">{clienteDetalle.email}</p></div>
+                )}
+                {(clienteDetalle as any).direccion && (
+                  <div className="col-span-2"><p className="text-blue-300/40 text-xs mb-0.5">Dirección</p><p className="text-white">{(clienteDetalle as any).direccion}</p></div>
+                )}
+              </div>
+
+              {/* Referencias */}
+              {((clienteDetalle as any).referencias || []).length > 0 && (
+                <div>
+                  <p className="text-blue-300/50 text-xs uppercase tracking-wider mb-2">Referencias</p>
+                  <div className="space-y-2">
+                    {((clienteDetalle as any).referencias || []).map((r: any, i: number) => (
+                      <div key={i} className="flex justify-between bg-[#071222] rounded-xl px-4 py-2.5">
+                        <p className="text-white text-sm">{r.nombre}</p>
+                        <p className="text-blue-300/50 text-sm font-mono">{r.telefono}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Documentos */}
+              {((clienteDetalle as any).documento_frontal_url || (clienteDetalle as any).documento_trasero_url) && (
+                <div>
+                  <p className="text-blue-300/50 text-xs uppercase tracking-wider mb-3">Documentos de identidad</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {(clienteDetalle as any).documento_frontal_url && (
+                      <div>
+                        <p className="text-blue-300/30 text-xs mb-1.5">Frontal</p>
+                        <a href={(clienteDetalle as any).documento_frontal_url} target="_blank" rel="noopener noreferrer">
+                          <img src={(clienteDetalle as any).documento_frontal_url} className="w-full h-32 object-cover rounded-xl border border-blue-900/40 hover:opacity-80 transition-opacity cursor-zoom-in" alt="Documento frontal" />
+                        </a>
+                      </div>
+                    )}
+                    {(clienteDetalle as any).documento_trasero_url && (
+                      <div>
+                        <p className="text-blue-300/30 text-xs mb-1.5">Trasero</p>
+                        <a href={(clienteDetalle as any).documento_trasero_url} target="_blank" rel="noopener noreferrer">
+                          <img src={(clienteDetalle as any).documento_trasero_url} className="w-full h-32 object-cover rounded-xl border border-blue-900/40 hover:opacity-80 transition-opacity cursor-zoom-in" alt="Documento trasero" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-blue-900/40 flex gap-2">
+              <button onClick={() => { setDetalleId(null); irHistorial(clienteDetalle); }} className="flex-1 py-2 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-300 hover:bg-blue-600/50 text-sm font-medium transition-all">Ver historial</button>
+              <button onClick={() => { setDetalleId(null); onEdit(clienteDetalle); }} className="flex-1 py-2 rounded-xl bg-[#071222] border border-blue-900/40 text-blue-300 hover:bg-blue-900/40 text-sm font-medium transition-all">Editar</button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

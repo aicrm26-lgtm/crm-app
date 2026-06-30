@@ -107,7 +107,8 @@ export default function DeudaTable({ deudas, onVerDetalle, onAbonar }: Props) {
                   {d.tipo === "contado" ? (
                     <span className="text-blue-400/30 text-xs">—</span>
                   ) : (() => {
-                    const valorCuota = (d.cuotas || [])[0]?.monto ?? 0;
+                    const primeraPendiente = (d.cuotas || []).find((c: any) => c.estado === "pendiente");
+                    const valorCuota = primeraPendiente?.monto ?? 0;
                     return (
                       <>
                         <div>
@@ -137,6 +138,11 @@ export default function DeudaTable({ deudas, onVerDetalle, onAbonar }: Props) {
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
                       Contado
                     </span>
+                  ) : d.saldo === 0 ? (
+                    <span className="inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium px-2.5 py-1 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                      Pagado
+                    </span>
                   ) : (
                     <EstadoBadge pagadas={d.cuotas_pagadas || 0} pendientes={d.cuotas_pendientes || 0} />
                   )}
@@ -151,11 +157,11 @@ export default function DeudaTable({ deudas, onVerDetalle, onAbonar }: Props) {
                     >
                       Detalle
                     </button>
-                    {onAbonar && d.tipo !== "contado" && (
+                    {onAbonar && d.tipo !== "contado" && (d.cuotas || []).some((c: any) => c.estado === "pendiente") && (
                       <button
                         onClick={() => {
                           const primeraPendiente = (d.cuotas || []).find((c: any) => c.estado === "pendiente");
-                          if (primeraPendiente) onAbonar({ ...primeraPendiente, venta_id: d.id, items: d.items, cuotas: d.cuotas });
+                          if (primeraPendiente) onAbonar({ ...primeraPendiente, venta_id: d.id, venta_saldo: d.saldo, items: d.items, cuotas: d.cuotas });
                         }}
                         className="text-xs px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600/50 hover:border-emerald-400 hover:text-white transition-all"
                       >

@@ -28,8 +28,10 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
   }, 0);
   const totalPendiente = pendientes.reduce((acc: number, c: any) => acc + c.monto, 0);
 
-  const esExcedente = monto > cuota.monto;
+  const saldoVenta = Math.round(cuota.venta_saldo ?? cuota.monto);
+  const esExcedente = monto > Math.round(cuota.monto);
   const excedente = Math.max(0, monto - Math.round(cuota.monto));
+  const superaSaldo = monto > saldoVenta;
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
@@ -99,7 +101,12 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
                     className="w-full pl-8 pr-4 py-3 bg-[#071222] border border-blue-900/60 rounded-xl text-white text-lg font-bold focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                   />
                 </div>
-                {esExcedente && (
+                {superaSaldo && (
+                  <p className="text-red-400 text-xs mt-1.5">
+                    ✕ El monto supera el saldo total de la deuda (${fmt(saldoVenta)})
+                  </p>
+                )}
+                {!superaSaldo && esExcedente && (
                   <p className="text-amber-400/80 text-xs mt-1.5">
                     ✦ Excedente de ${fmt(excedente)} se aplicará como abono a la siguiente cuota
                   </p>
@@ -215,7 +222,7 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
           </button>
           {tab === "pago" && (
             <button
-              disabled={loading || monto <= 0}
+              disabled={loading || monto <= 0 || superaSaldo}
               onClick={async () => {
                 setLoading(true);
                 try { await onConfirm(monto, metodo); } finally { setLoading(false); }
