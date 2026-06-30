@@ -147,6 +147,7 @@ export default function MiembrosPage() {
   try {
     await usuarioService.update(editandoId, {
       email,
+      ...(password ? { password } : {}),
       rol,
       sucursal_id: requiereSucursal ? sucursalId : null,
       punto_venta_id: requierePuntoVenta ? puntoVentaId : null,

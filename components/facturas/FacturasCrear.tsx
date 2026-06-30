@@ -118,6 +118,11 @@ export default function VentasPage({ onVerFacturasCliente }: { onVerFacturasClie
   const [todosClientes, setTodosClientes] = useState<any[]>([]);
 
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
+  const fotoRef = useRef<HTMLInputElement>(null);
+
+  const [fotoEntrega, setFotoEntrega] = useState<File | null>(null);
+  const [fotoPreview, setFotoPreview] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     loadPerfil();
@@ -236,6 +241,8 @@ export default function VentasPage({ onVerFacturasCliente }: { onVerFacturasClie
     setTipo("");
     setItems([]);
     setShowCredito(false);
+    setFotoEntrega(null);
+    setFotoPreview(null);
   };
 
   const addProducto = (producto: any) => {
@@ -312,6 +319,7 @@ export default function VentasPage({ onVerFacturasCliente }: { onVerFacturasClie
               <h2 className="text-lg font-bold mb-4">Nuevo Cliente</h2>
               <ClienteForm
                 initialCedula={cedula}
+                onClose={() => setShowClienteForm(false)}
                 onSubmit={async (data: any) => {
                   const newCliente = await clienteService.create(data);
                   setShowClienteForm(false);
@@ -326,79 +334,202 @@ export default function VentasPage({ onVerFacturasCliente }: { onVerFacturasClie
   }
 
   // ── PASO 2: Crear venta ────────────────────────────────────────────────────
+  const handleFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoEntrega(file);
+    setFotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadFoto = async (file: File): Promise<string> => {
+    const nombre = `entrega_${Date.now()}_${file.name}`;
+    const { error } = await supabase.storage.from("entregas").upload(nombre, file);
+    if (error) throw error;
+    const { data } = supabase.storage.from("entregas").getPublicUrl(nombre);
+    return data.publicUrl;
+  };
+
+  const finalizarVenta = async (datosCredito?: any) => {
+    if (perfil?.rol === "superadmin" && !sucursalId) { alert("Selecciona una sucursal"); return; }
+    setGuardando(true);
+    try {
+      let foto_entrega_url: string | undefined;
+      if (fotoEntrega) foto_entrega_url = await uploadFoto(fotoEntrega);
+
+      const venta = await ventaService.create({
+        clienteId,
+        tipo: tipo as "contado" | "credito",
+        total,
+        sucursal_id: perfil?.rol === "superadmin" ? sucursalId : undefined,
+        items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad, precio: i.precio })),
+        foto_entrega_url,
+        ...datosCredito,
+      });
+      alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
+      resetear();
+    } catch (err: any) {
+      alert(err?.message || "Error ❌");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const clienteActual = todosClientes.find(c => c.id === clienteId);
+  const selectCls = "w-full bg-[#060f1e] border border-blue-900/50 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all";
+
   return (
-    <div className="p-6 text-white space-y-4">
+    <div className="max-w-3xl mx-auto space-y-5">
+
+      {/* Breadcrumb cliente */}
       <div className="flex items-center gap-3">
-        <button onClick={resetear} className="text-blue-400 hover:text-white text-sm transition-colors">
-          ← Cambiar cliente
-        </button>
-        <h1 className="text-2xl font-bold">Nueva Factura</h1>
-      </div>
-
-      {/* Tipo de venta */}
-      <div>
-        <h2 className="font-bold mb-2">Tipo de venta</h2>
-        <select
-          value={tipo}
-          onChange={(e) => setTipo(e.target.value)}
-          className="input-neon p-2 rounded w-full"
+        <button
+          onClick={resetear}
+          className="flex items-center gap-1.5 text-blue-400/60 hover:text-blue-300 text-sm transition-colors"
         >
-          <option value="">Seleccione tipo</option>
-          <option value="contado">Contado</option>
-          <option value="credito">Crédito</option>
-        </select>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Cambiar cliente
+        </button>
+        <span className="text-blue-900/60">·</span>
+        <span className="text-white font-semibold text-sm">{clienteActual?.nombre || "Cliente"}</span>
+        {clienteActual?.cedula && (
+          <span className="text-blue-300/40 text-xs font-mono">CC {clienteActual.cedula}</span>
+        )}
       </div>
 
-      {/* Sucursal (solo superadmin) */}
-      {perfil?.rol === "superadmin" && (
-        <div>
-          <h2 className="font-bold mb-2">Sucursal</h2>
-          <select
-            value={sucursalId}
-            onChange={(e) => setSucursalId(e.target.value)}
-            className="input-neon p-2 rounded w-full"
-          >
-            <option value="">Selecciona sucursal</option>
-            {sucursales.map((s) => (
-              <option key={s.id} value={s.id}>{s.nombre}</option>
-            ))}
-          </select>
+      {/* Sección 1 — Configuración */}
+      <div className="bg-[#071222] border border-blue-900/40 rounded-2xl p-5 space-y-4">
+        <p className="text-blue-300/50 text-xs uppercase tracking-wider">Configuración de la venta</p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Tipo */}
+          <div>
+            <label className="text-blue-300/60 text-xs block mb-1.5">Tipo de venta</label>
+            <div className="grid grid-cols-2 gap-2">
+              {["contado", "credito"].map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTipo(t)}
+                  className={`py-3 rounded-xl text-sm font-semibold border transition-all capitalize ${
+                    tipo === t
+                      ? t === "contado"
+                        ? "bg-emerald-600 border-emerald-500 text-white"
+                        : "bg-amber-600 border-amber-500 text-white"
+                      : "bg-blue-600/10 border-blue-800/60 text-blue-300/60 hover:text-blue-200"
+                  }`}
+                >
+                  {t === "contado" ? "💵 Contado" : "📅 Crédito"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Sucursal — solo superadmin */}
+          {perfil?.rol === "superadmin" && (
+            <div>
+              <label className="text-blue-300/60 text-xs block mb-1.5">Sucursal</label>
+              <select value={sucursalId} onChange={e => setSucursalId(e.target.value)} className={selectCls}>
+                <option value="">Selecciona sucursal</option>
+                {sucursales.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+              </select>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Sección 2 — Productos (solo si hay tipo) */}
+      {tipo && (
+        <div className="bg-[#071222] border border-blue-900/40 rounded-2xl p-5 space-y-3">
+          <p className="text-blue-300/50 text-xs uppercase tracking-wider">Productos</p>
+          <VentaProductos productos={productos} addProducto={addProducto} />
         </div>
       )}
 
-      {/* Productos */}
-      {tipo && (
-        <VentaProductos productos={productos} addProducto={addProducto} />
+      {/* Sección 3 — Carrito */}
+      {tipo && items.length > 0 && (
+        <div className="bg-[#071222] border border-blue-900/40 rounded-2xl p-5 space-y-3">
+          <p className="text-blue-300/50 text-xs uppercase tracking-wider">Resumen</p>
+          <VentaCarrito items={items} setItems={setItems} total={total} onFinalizar={() => {}} />
+        </div>
       )}
 
-      {/* Carrito */}
-      {tipo && (
-        <VentaCarrito
-          items={items}
-          setItems={setItems}
-          total={total}
-          onFinalizar={async () => {
-            if (tipo === "credito") {
-              setShowCredito(true);
-            } else {
-              try {
-                if (perfil?.rol === "superadmin" && !sucursalId) { alert("Debes seleccionar una sucursal"); return; }
-                const venta = await ventaService.create({
-                  clienteId,
-                  tipo: "contado",
-                  total,
-                  sucursal_id: perfil?.rol === "superadmin" ? sucursalId : undefined,
-                  items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad, precio: i.precio })),
-                });
-                alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
-                resetear();
-              } catch (error) {
-                console.error(error);
-                alert("Error ❌");
-              }
-            }
-          }}
-        />
+      {/* Sección 4 — Foto de entrega (opcional) */}
+      {tipo && items.length > 0 && (
+        <div className="bg-[#071222] border border-blue-900/40 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-blue-300/50 text-xs uppercase tracking-wider">Foto de entrega</p>
+              <p className="text-blue-300/30 text-xs mt-0.5">Opcional — evidencia del cliente recibiendo el producto</p>
+            </div>
+            {fotoPreview && (
+              <button
+                onClick={() => { setFotoEntrega(null); setFotoPreview(null); }}
+                className="text-red-400/60 hover:text-red-400 text-xs transition-colors"
+              >
+                Quitar foto
+              </button>
+            )}
+          </div>
+
+          {fotoPreview ? (
+            <div className="relative">
+              <img
+                src={fotoPreview}
+                alt="Foto de entrega"
+                className="w-full max-h-64 object-cover rounded-xl border border-blue-900/40"
+              />
+              <button
+                onClick={() => fotoRef.current?.click()}
+                className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-black/60 border border-white/20 text-white text-xs backdrop-blur-sm hover:bg-black/80 transition-all"
+              >
+                Cambiar foto
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => fotoRef.current?.click()}
+              className="w-full py-8 rounded-xl border-2 border-dashed border-blue-800/40 hover:border-blue-600/60 hover:bg-blue-600/5 transition-all flex flex-col items-center gap-2 text-blue-300/40 hover:text-blue-300/70"
+            >
+              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+              </svg>
+              <span className="text-sm font-medium">Tomar foto o seleccionar archivo</span>
+              <span className="text-xs">Se guarda como evidencia de entrega</span>
+            </button>
+          )}
+
+          <input
+            ref={fotoRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleFoto}
+          />
+        </div>
+      )}
+
+      {/* Footer — total + finalizar */}
+      {tipo && items.length > 0 && (
+        <div className="bg-[#071222] border border-blue-900/40 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-blue-300/40 text-xs uppercase tracking-wider">Total</p>
+            <p className="text-white text-3xl font-extrabold font-mono">
+              ${Math.round(total).toLocaleString("es-CO")}
+            </p>
+            <p className="text-blue-300/30 text-xs mt-0.5 capitalize">{tipo} · {items.length} producto{items.length !== 1 ? "s" : ""}</p>
+          </div>
+          <button
+            disabled={guardando || !tipo || items.length === 0}
+            onClick={() => tipo === "credito" ? setShowCredito(true) : finalizarVenta()}
+            className="px-8 py-3.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-colors text-sm shadow-lg shadow-blue-900/40"
+          >
+            {guardando ? "Guardando..." : tipo === "credito" ? "Configurar crédito →" : "Finalizar venta"}
+          </button>
+        </div>
       )}
 
       {/* Modal crédito */}
@@ -406,24 +537,7 @@ export default function VentasPage({ onVerFacturasCliente }: { onVerFacturasClie
         <VentaCuotas
           total={total}
           onClose={() => setShowCredito(false)}
-          onConfirm={async (data) => {
-            try {
-              if (perfil?.rol === "superadmin" && !sucursalId) { alert("Debes seleccionar una sucursal"); return; }
-              const venta = await ventaService.create({
-                clienteId,
-                tipo: tipo as "contado" | "credito",
-                total,
-                sucursal_id: perfil?.rol === "superadmin" ? sucursalId : undefined,
-                items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad, precio: i.precio })),
-                ...data,
-              });
-              alert(`✅ Venta creada\nFactura: ${venta.numero_factura}`);
-              resetear();
-            } catch (error) {
-              console.error(error);
-              alert("Error creando venta ❌");
-            }
-          }}
+          onConfirm={(datosCredito) => finalizarVenta(datosCredito)}
         />
       )}
     </div>

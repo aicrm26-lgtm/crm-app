@@ -34,39 +34,43 @@ export default function VentaCuotas({ total, onClose, onConfirm }: Props) {
 };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-      <div className="bg-[#020617] border border-blue-900 p-6 rounded-xl w-full max-w-md">
-        
-        <h2 className="text-xl font-bold mb-4">Configurar crédito</h2>
+    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+      <div className="bg-[#020617] border border-blue-900 rounded-xl w-full max-w-md flex flex-col max-h-[90vh]">
 
-        <p className="mb-2">Total: ${total}</p>
+        {/* Header fijo */}
+        <div className="p-6 pb-4 shrink-0">
+          <h2 className="text-xl font-bold mb-4">Configurar crédito</h2>
 
-        <select
-          value={frecuencia}
-          onChange={(e) => setFrecuencia(e.target.value)}
-          className="input-neon p-2 rounded w-full mb-3"
-        >
-          <option value="quincenal">Quincenal</option>
-          <option value="mensual">Mensual</option>
-        </select>
+          <p className="mb-2">Total: ${total}</p>
 
-        <input
-          type="number"
-          min="1"
-          value={cuotas}
-          onChange={(e) => setCuotas(Number(e.target.value))}
-          className="input-neon p-2 rounded w-full mb-3"
-          placeholder="Número de cuotas"
-        />
+          <select
+            value={frecuencia}
+            onChange={(e) => setFrecuencia(e.target.value)}
+            className="input-neon p-2 rounded w-full mb-3"
+          >
+            <option value="quincenal">Quincenal</option>
+            <option value="mensual">Mensual</option>
+          </select>
 
-        <p className="mb-4">
-          Cada cuota: <strong>${valorCuota.toFixed(2)}</strong>
-        </p>
+          <input
+            type="number"
+            min="1"
+            value={cuotas}
+            onChange={(e) => setCuotas(Number(e.target.value))}
+            className="input-neon p-2 rounded w-full mb-3"
+            placeholder="Número de cuotas"
+          />
 
-        <div className="mt-4">
+          <p>
+            Cada cuota: <strong>${Math.round(valorCuota).toLocaleString("es-CO")}</strong>
+          </p>
+        </div>
+
+        {/* Tabla scrollable */}
+        <div className="overflow-y-auto px-6 flex-1 min-h-0">
           <table className="w-full text-sm border border-blue-900 rounded">
-            <thead>
-              <tr className="bg-[#020617] text-left">
+            <thead className="sticky top-0 bg-[#020617]">
+              <tr className="text-left">
                 <th className="p-2 border-b border-blue-900">#</th>
                 <th className="p-2 border-b border-blue-900">Fecha</th>
                 <th className="p-2 border-b border-blue-900">Valor</th>
@@ -77,28 +81,21 @@ export default function VentaCuotas({ total, onClose, onConfirm }: Props) {
                 <tr key={i} className="border-b border-blue-900">
                   <td className="p-2">{i + 1}</td>
                   <td className="p-2">{fecha}</td>
-                  <td className="p-2">
-                    ${valorCuota.toFixed(2)}
-                  </td>
+                  <td className="p-2">${Math.round(valorCuota).toLocaleString("es-CO")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="flex justify-between">
+        {/* Footer fijo */}
+        <div className="p-6 pt-4 flex justify-between shrink-0 border-t border-blue-900/40">
           <button onClick={onClose} className="text-red-400">
             Cancelar
           </button>
 
           <button
-            onClick={() =>
-              onConfirm({
-                cuotas,
-                frecuencia,
-                valorCuota,
-              })
-            }
+            onClick={() => onConfirm({ cuotas, frecuencia, valorCuota })}
             className="bg-green-600 px-4 py-2 rounded"
           >
             Confirmar crédito

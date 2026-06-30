@@ -1,21 +1,18 @@
-  "use client";
+"use client";
 
-  import { useEffect, useState } from "react";
-  import { clienteService } from "@/services/cliente.service";
-  import { Cliente } from "@/types/cliente";
-  import ClienteForm from "@/components/clientes/cliente-form";
-  import ClienteList from "@/components/clientes/cliente-list";
-  import CobradorClienteList from "@/components/clientes/cobrador-cliente-list";
-  import { useRouter } from "next/navigation";
-  import { useUser } from "@/hooks/useUser";
+import { useEffect, useState } from "react";
+import { clienteService } from "@/services/cliente.service";
+import { Cliente } from "@/types/cliente";
+import ClienteForm from "@/components/clientes/cliente-form";
+import ClienteList from "@/components/clientes/cliente-list";
+import CobradorClienteList from "@/components/clientes/cobrador-cliente-list";
+import { useUser } from "@/hooks/useUser";
 
-
- export default function ClientesPage() {
+export default function ClientesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const router = useRouter();
   const { user, perfil, loading } = useUser();
   const esCobrador = perfil?.rol === "cobrador";
 
@@ -25,26 +22,10 @@
     (cliente.cedula || "").includes(search)
   );
 
-  // 🔥 SOLO UN EFFECT PARA CONTROLAR TODO
   useEffect(() => {
     if (!user) return;
-
-    // ❌ no logueado
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-    
-    // ✅ todo bien → cargar clientes
     loadClientes();
   }, [user, loading]);
-
-  useEffect(() => {
-    if (editingCliente) {
-      setShowForm(true);
-    }
-  }, [editingCliente]);
-
 
   const loadClientes = async () => {
     const data = await clienteService.getAll();
@@ -59,11 +40,10 @@
       } else {
         await clienteService.create(data);
       }
-
       await loadClientes();
       setShowForm(false);
     } catch (err: any) {
-      alert(err?.message || "Error creando cliente");
+      alert(err?.message || "Error guardando cliente");
     }
   };
 
@@ -72,37 +52,48 @@
     loadClientes();
   };
 
+  const abrirNuevo = () => { setEditingCliente(null); setShowForm(true); };
+  const cerrar = () => { setShowForm(false); setEditingCliente(null); };
+
   if (loading) return null;
   if (!user) return null;
 
   return (
-    <div className="p-6">
-      <button
-        onClick={() => setShowForm(!showForm)}
-        className="mb-4 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-      >
-        {showForm ? "Cerrar" : "➕ Añadir cliente"}
-      </button>
+    <div className="p-6 space-y-6">
 
-      <h1 className="text-4xl font-bold mb-4 text-white">
-        Gestión de Clientes
-      </h1>
+      {/* Header con vida */}
+      <div className="relative rounded-2xl overflow-hidden border border-blue-900/40 bg-gradient-to-br from-[#071222] via-[#0a1a35] to-[#060f1e] p-8">
+        {/* Glow decorativo */}
+        <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-64 h-32 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative text-center">
+          <p className="text-blue-400/60 text-xs font-semibold uppercase tracking-widest mb-1">Lion Heart Capital</p>
+          <h1 className="text-4xl font-extrabold text-white tracking-tight">Clientes</h1>
+          <p className="text-blue-300/50 text-sm mt-2">
+            <span className="text-blue-400 font-bold">{clientes.length}</span> clientes registrados
+          </p>
+        </div>
+        {/* Botón nuevo */}
+        <button
+          onClick={abrirNuevo}
+          className="absolute right-6 top-1/2 -translate-y-1/2 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-colors shadow-lg shadow-blue-900/40"
+        >
+          + Nuevo cliente
+        </button>
+      </div>
 
-      {showForm && (
-        <ClienteForm
-          onSubmit={handleSubmit}
-          editingCliente={editingCliente}
+      {/* Buscador */}
+      <div className="relative">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400/60 text-sm">🔍</span>
+        <input
+          type="text"
+          placeholder="Buscar por nombre, cédula o teléfono..."
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#071222] border border-blue-900/60 text-white placeholder-blue-400/40 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
-      )}
+      </div>
 
-      <input
-        type="text"
-        placeholder="Buscar por nombre o teléfono..."
-        className="mb-4 w-full p-2 rounded input-neon"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-
+      {/* Lista */}
       {esCobrador ? (
         <CobradorClienteList
           clientes={clientes}
@@ -112,8 +103,17 @@
       ) : (
         <ClienteList
           clientes={filteredClientes}
-          onEdit={setEditingCliente}
+          onEdit={(c) => { setEditingCliente(c); setShowForm(true); }}
           onDelete={handleDelete}
+        />
+      )}
+
+      {/* Modal */}
+      {showForm && (
+        <ClienteForm
+          onSubmit={handleSubmit}
+          onClose={cerrar}
+          editingCliente={editingCliente}
         />
       )}
     </div>

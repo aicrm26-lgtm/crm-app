@@ -8,110 +8,221 @@ interface Props {
   onConfirm: (monto: number, metodo: string) => void;
 }
 
+function fmt(n: number) {
+  return Math.round(n).toLocaleString("es-CO");
+}
+
 export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
-  const [monto, setMonto] = useState(cuota.monto);
+  const [monto, setMonto] = useState(Math.round(cuota.monto));
   const [metodo, setMetodo] = useState("efectivo");
   const [tab, setTab] = useState<"pago" | "productos" | "cuotas">("pago");
+  const [loading, setLoading] = useState(false);
 
   const items: any[] = cuota.items || [];
   const cuotas: any[] = cuota.cuotas || [];
   const pagadas = cuotas.filter((c) => c.estado === "pagado");
   const pendientes = cuotas.filter((c) => c.estado === "pendiente");
 
+  const totalPagado = cuotas.reduce((acc: number, c: any) => {
+    return acc + (c.pagos || []).reduce((s: number, p: any) => s + p.monto, 0);
+  }, 0);
+  const totalPendiente = pendientes.reduce((acc: number, c: any) => acc + c.monto, 0);
+
+  const esExcedente = monto > cuota.monto;
+  const excedente = Math.max(0, monto - Math.round(cuota.monto));
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-      <div className="bg-[#020617] p-6 rounded-xl w-full max-w-lg border border-blue-900 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-[#060f1e] rounded-2xl w-full max-w-lg border border-blue-900/60 shadow-2xl flex flex-col max-h-[90vh]">
 
-        <h2 className="text-lg font-bold mb-4">Abonar cuota #{cuota.numero}</h2>
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 shrink-0 border-b border-blue-900/40">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-blue-300/50 text-xs uppercase tracking-wider mb-0.5">Registrar pago</p>
+              <h2 className="text-white text-xl font-bold">
+                {cuota.cliente_nombre || "Cliente"}
+              </h2>
+              <p className="text-blue-300/40 text-xs mt-0.5">Cuota #{cuota.numero} · {cuota.fecha_vencimiento ? new Date(cuota.fecha_vencimiento).toLocaleDateString("es-CO") : ""}</p>
+            </div>
+            <button onClick={onClose} className="text-blue-400/40 hover:text-blue-300 text-xl leading-none mt-1">✕</button>
+          </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-4">
-          <button
-            onClick={() => setTab("pago")}
-            className={`px-3 py-1 rounded text-sm ${tab === "pago" ? "bg-blue-600 text-white" : "bg-[#0f172a] text-gray-400"}`}
-          >
-            Pago
-          </button>
-          <button
-            onClick={() => setTab("productos")}
-            className={`px-3 py-1 rounded text-sm ${tab === "productos" ? "bg-blue-600 text-white" : "bg-[#0f172a] text-gray-400"}`}
-          >
-            Productos ({items.length})
-          </button>
-          <button
-            onClick={() => setTab("cuotas")}
-            className={`px-3 py-1 rounded text-sm ${tab === "cuotas" ? "bg-blue-600 text-white" : "bg-[#0f172a] text-gray-400"}`}
-          >
-            Cuotas <span className="text-green-400">{pagadas.length}</span>/<span className="text-red-400">{pendientes.length}</span>
-          </button>
+          {/* Tabs */}
+          <div className="flex gap-1.5 mt-4">
+            {(["pago", "cuotas", "productos"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  tab === t
+                    ? "bg-blue-600 text-white"
+                    : "bg-blue-600/10 border border-blue-800/60 text-blue-300/60 hover:text-blue-200"
+                }`}
+              >
+                {t === "pago" && "Pago"}
+                {t === "cuotas" && `Cuotas ${pagadas.length}/${cuotas.length}`}
+                {t === "productos" && `Productos (${items.length})`}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Tab: Pago */}
-        {tab === "pago" && (
-          <div className="space-y-3">
-            <p className="text-gray-300">Valor cuota: <span className="text-white font-bold">${cuota.monto}</span></p>
-            <input
-              type="number"
-              value={monto}
-              onChange={(e) => setMonto(Number(e.target.value))}
-              className="input-neon w-full p-2"
-            />
-            <select
-              value={metodo}
-              onChange={(e) => setMetodo(e.target.value)}
-              className="input-neon w-full p-2"
-            >
-              <option value="efectivo">Efectivo</option>
-              <option value="transferencia">Transferencia</option>
-            </select>
-          </div>
-        )}
+        {/* Body scrollable */}
+        <div className="flex-1 overflow-y-auto min-h-0 px-6 py-5">
 
-        {/* Tab: Productos */}
-        {tab === "productos" && (
-          <div className="space-y-2">
-            {items.length === 0 ? (
-              <p className="text-gray-500 text-sm">Sin productos registrados</p>
-            ) : (
-              items.map((item: any, i: number) => (
-                <div key={i} className="flex justify-between text-sm bg-[#0f172a] rounded p-2">
-                  <span>{item.productos?.nombre || "Producto"}</span>
-                  <span className="text-gray-400">x{item.cantidad} — ${item.precio}</span>
+          {/* Tab: Pago */}
+          {tab === "pago" && (
+            <div className="space-y-4">
+              {/* Resumen cuota */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-[#071222] border border-blue-900/40 rounded-xl px-4 py-3">
+                  <p className="text-blue-300/40 text-xs uppercase tracking-wider mb-1">Valor cuota</p>
+                  <p className="text-white font-bold text-lg">${fmt(cuota.monto)}</p>
                 </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* Tab: Cuotas */}
-        {tab === "cuotas" && (
-          <div className="space-y-2">
-            {cuotas.length === 0 ? (
-              <p className="text-gray-500 text-sm">Sin cuotas registradas</p>
-            ) : (
-              cuotas.map((c: any) => (
-                <div key={c.id} className={`flex justify-between text-sm rounded p-2 ${c.estado === "pagado" ? "bg-green-900/30" : "bg-red-900/20"}`}>
-                  <span className="text-gray-300">Cuota #{c.numero}</span>
-                  <span>${c.monto}</span>
-                  <span className={c.estado === "pagado" ? "text-green-400" : "text-red-400"}>
-                    {c.estado === "pagado" ? "Pagada" : "Pendiente"}
-                  </span>
+                <div className="bg-[#071222] border border-blue-900/40 rounded-xl px-4 py-3">
+                  <p className="text-blue-300/40 text-xs uppercase tracking-wider mb-1">Cuotas pendientes</p>
+                  <p className="text-red-400 font-bold text-lg">{pendientes.length}</p>
+                  <p className="text-blue-300/40 text-xs">${fmt(totalPendiente)} restante</p>
                 </div>
-              ))
-            )}
-          </div>
-        )}
+              </div>
 
-        <div className="flex justify-between mt-6">
-          <button onClick={onClose} className="text-red-400">
+              {/* Monto */}
+              <div>
+                <label className="text-blue-300/60 text-xs uppercase tracking-wider block mb-1.5">Monto a pagar</label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-300/40 font-bold">$</span>
+                  <input
+                    type="number"
+                    value={monto}
+                    onChange={(e) => setMonto(Number(e.target.value))}
+                    className="w-full pl-8 pr-4 py-3 bg-[#071222] border border-blue-900/60 rounded-xl text-white text-lg font-bold focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                  />
+                </div>
+                {esExcedente && (
+                  <p className="text-amber-400/80 text-xs mt-1.5">
+                    ✦ Excedente de ${fmt(excedente)} se aplicará como abono a la siguiente cuota
+                  </p>
+                )}
+              </div>
+
+              {/* Método */}
+              <div>
+                <label className="text-blue-300/60 text-xs uppercase tracking-wider block mb-1.5">Método de pago</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {["efectivo", "transferencia"].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMetodo(m)}
+                      className={`py-2.5 rounded-xl text-sm font-medium border transition-colors capitalize ${
+                        metodo === m
+                          ? "bg-blue-600 border-blue-500 text-white"
+                          : "bg-blue-600/10 border-blue-800/60 text-blue-300/60 hover:text-blue-200"
+                      }`}
+                    >
+                      {m === "efectivo" ? "💵 Efectivo" : "🏦 Transferencia"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab: Cuotas */}
+          {tab === "cuotas" && (
+            <div className="space-y-2">
+              {cuotas.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 mb-4">
+                  <div className="bg-emerald-900/20 border border-emerald-800/30 rounded-xl px-4 py-3 text-center">
+                    <p className="text-emerald-400 font-bold">${fmt(totalPagado)}</p>
+                    <p className="text-blue-300/40 text-xs mt-0.5">{pagadas.length} cuotas pagadas</p>
+                  </div>
+                  <div className="bg-red-900/10 border border-red-900/20 rounded-xl px-4 py-3 text-center">
+                    <p className="text-red-400 font-bold">${fmt(totalPendiente)}</p>
+                    <p className="text-blue-300/40 text-xs mt-0.5">{pendientes.length} cuotas pendientes</p>
+                  </div>
+                </div>
+              )}
+              {cuotas.map((c: any) => {
+                const pagadoEnCuota = (c.pagos || []).reduce((s: number, p: any) => s + p.monto, 0);
+                const faltante = Math.max(0, c.monto - pagadoEnCuota);
+                const esPagado = c.estado === "pagado" || faltante === 0;
+                const esParcial = !esPagado && pagadoEnCuota > 0;
+                return (
+                  <div
+                    key={c.id}
+                    className={`flex justify-between items-center rounded-xl px-4 py-3 ${
+                      esPagado ? "bg-emerald-900/20 border border-emerald-800/30" :
+                      esParcial ? "bg-amber-900/20 border border-amber-800/30" :
+                      "bg-[#071222] border border-blue-900/30"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-white text-sm font-medium">Cuota #{c.numero}</p>
+                      <p className="text-blue-300/40 text-xs">
+                        {c.fecha_vencimiento ? new Date(c.fecha_vencimiento).toLocaleDateString("es-CO") : "—"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      {esPagado ? (
+                        <>
+                          <p className="text-emerald-400 text-sm font-semibold">${fmt(pagadoEnCuota)}</p>
+                          <p className="text-emerald-400/50 text-xs">Pagada</p>
+                        </>
+                      ) : esParcial ? (
+                        <>
+                          <p className="text-amber-400 text-sm font-semibold">${fmt(pagadoEnCuota)} abonado</p>
+                          <p className="text-red-400 text-xs">falta ${fmt(faltante)}</p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-white text-sm font-semibold">${fmt(c.monto)}</p>
+                          <p className="text-red-400/60 text-xs">Pendiente</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Tab: Productos */}
+          {tab === "productos" && (
+            <div className="space-y-2">
+              {items.length === 0 ? (
+                <p className="text-blue-400/30 text-sm text-center py-6">Sin productos registrados</p>
+              ) : (
+                items.map((item: any, i: number) => (
+                  <div key={i} className="flex justify-between items-center bg-[#071222] border border-blue-900/30 rounded-xl px-4 py-3">
+                    <span className="text-white text-sm">{item.productos?.nombre || "Producto"}</span>
+                    <div className="text-right">
+                      <p className="text-blue-300/70 text-sm">×{item.cantidad}</p>
+                      <p className="text-blue-300/40 text-xs">${fmt(Number(item.precio))}</p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 shrink-0 border-t border-blue-900/40 flex justify-between items-center">
+          <button onClick={onClose} className="text-blue-400/50 hover:text-blue-300 text-sm transition-colors">
             Cancelar
           </button>
           {tab === "pago" && (
             <button
-              onClick={() => onConfirm(monto, metodo)}
-              className="bg-green-600 px-4 py-2 rounded hover:bg-green-700"
+              disabled={loading || monto <= 0}
+              onClick={async () => {
+                setLoading(true);
+                try { await onConfirm(monto, metodo); } finally { setLoading(false); }
+              }}
+              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-colors text-sm"
             >
-              Confirmar pago
+              {loading ? "Procesando..." : `Confirmar $${fmt(monto)}`}
             </button>
           )}
         </div>

@@ -113,47 +113,30 @@ export const inventarioService = {
 
     const { data, error } = await query;
     if (error) throw error;
-    return data || [];
+
+    // Lookup nombres de quién confirmó
+    const envios = data || [];
+    const confirmedIds = [...new Set(envios.map((e: any) => e.confirmed_by).filter(Boolean))];
+    if (confirmedIds.length > 0) {
+      const { data: usuarios } = await supabase
+        .from("usuarios")
+        .select("id, nombre, email")
+        .in("id", confirmedIds);
+      const usuariosMap = Object.fromEntries((usuarios || []).map((u: any) => [u.id, u]));
+      return envios.map((e: any) => ({
+        ...e,
+        confirmado_por: usuariosMap[e.confirmed_by] || null,
+      }));
+    }
+
+    return envios;
   },
 
   // Vendedor: confirmar recepción de envío
   async confirmarEnvio(envioId: string) {
-    const { data: auth } = await supabase.auth.getSession();
-    const user = auth.session?.user;
-    if (!user) throw new Error("No autenticado");
-
-    // Obtener items del envío
-    const { data: items, error: itemsError } = await supabase
-      .from("envio_items")
-      .select("producto_id, cantidad")
-      .eq("envio_id", envioId);
-
-    if (itemsError) throw itemsError;
-
-    // Actualizar stock de cada producto
-    for (const item of items || []) {
-      const { data: prod } = await supabase
-        .from("productos")
-        .select("stock")
-        .eq("id", item.producto_id)
-        .single();
-
-      await supabase
-        .from("productos")
-        .update({ stock: (prod?.stock || 0) + item.cantidad })
-        .eq("id", item.producto_id);
-    }
-
-    // Marcar envío como confirmado
-    const { error } = await supabase
-      .from("envios_inventario")
-      .update({
-        estado: "confirmado",
-        confirmed_by: user.id,
-        confirmed_at: new Date().toISOString(),
-      })
-      .eq("id", envioId);
-
+    const { error } = await supabase.rpc("confirmar_envio_inventario", {
+      p_envio_id: envioId,
+    });
     if (error) throw error;
   },
 };

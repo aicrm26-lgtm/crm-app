@@ -17,16 +17,48 @@ export const productoService = {
     // 🔥 traer perfil
     const { data: perfil } = await supabase
       .from("usuarios")
-      .select("rol, sucursal_id")
+      .select("rol, sucursal_id, punto_venta_id")
       .eq("auth_id", user.id)
       .single();
+
+    // Vendedor → solo los productos que han sido enviados y confirmados a su punto de venta
+    if (perfil?.rol === "vendedor" && perfil?.punto_venta_id) {
+      const { data: envioItems, error: envioError } = await supabase
+        .from("envio_items")
+        .select("producto_id, cantidad, envios_inventario!inner(estado, punto_venta_id)")
+        .eq("envios_inventario.estado", "confirmado")
+        .eq("envios_inventario.punto_venta_id", perfil.punto_venta_id);
+
+      if (envioError) throw envioError;
+
+      const productIds = [...new Set((envioItems || []).map((e: any) => e.producto_id))];
+      if (productIds.length === 0) return [];
+
+      const { data, error } = await supabase
+        .from("productos")
+        .select("*")
+        .in("id", productIds)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Calcular stock total enviado por producto
+      const stockPorProducto: Record<string, number> = {};
+      for (const item of envioItems || []) {
+        stockPorProducto[item.producto_id] = (stockPorProducto[item.producto_id] || 0) + item.cantidad;
+      }
+
+      return (data as Producto[]).map((p) => ({
+        ...p,
+        stock: stockPorProducto[p.id] ?? p.stock,
+      }));
+    }
 
     let query = supabase
       .from("productos")
       .select("*")
       .order("created_at", { ascending: false });
 
-    // 🔥 vendedor → solo productos de su sucursal
     if (perfil?.rol !== "superadmin") {
       query = query.eq("sucursal_id", perfil?.sucursal_id);
     }

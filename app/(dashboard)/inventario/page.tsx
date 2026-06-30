@@ -97,7 +97,16 @@ export default function InventarioPage() {
               <p className="text-blue-400/40 text-sm">Sin inventario pendiente por confirmar</p>
             </div>
           ) : (
-            <EnviosPendientes envios={pendientes} onConfirmado={load} />
+            <>
+              <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <span className="text-amber-400 text-lg mt-0.5">⚠️</span>
+                <div>
+                  <p className="text-amber-300 font-semibold text-sm">Tienes inventario pendiente por confirmar</p>
+                  <p className="text-amber-400/60 text-xs mt-0.5">Debes confirmar la recepción antes de continuar usando el sistema.</p>
+                </div>
+              </div>
+              <EnviosPendientes envios={pendientes} onConfirmado={load} />
+            </>
           )
         )}
 
@@ -210,13 +219,14 @@ export default function InventarioPage() {
                 <th className="px-4 py-3 text-left">Punto de venta</th>
                 <th className="px-4 py-3 text-left">Productos</th>
                 <th className="px-4 py-3 text-center">Estado</th>
+                <th className="px-4 py-3 text-left">Recibido por</th>
                 <th className="px-4 py-3 text-left">Notas</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-blue-900/40">
               {envios.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">
+                  <td colSpan={6} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">
                     Sin envíos registrados
                   </td>
                 </tr>
@@ -250,6 +260,15 @@ export default function InventarioPage() {
                         <span className="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs px-2 py-0.5 rounded-full">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" /> Pendiente
                         </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {e.confirmado_por ? (
+                        <span className="text-white text-xs font-medium">
+                          {e.confirmado_por.nombre || e.confirmado_por.email}
+                        </span>
+                      ) : (
+                        <span className="text-blue-400/30 text-xs">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-blue-300/50 text-xs">{e.notas || "—"}</td>

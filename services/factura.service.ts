@@ -50,6 +50,7 @@ export const ventaService = {
             punto_venta_id: perfil?.punto_venta_id,
 
             vendedor_id: user.id,
+            foto_entrega_url: data.foto_entrega_url || null,
           },
         ])
         .select()

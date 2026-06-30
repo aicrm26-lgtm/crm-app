@@ -71,17 +71,8 @@ export default function VentaCarrito({
         </div>
       ))}
 
-      {items.length > 0 && (
-        <>
-          <h2 className="mt-4 text-lg font-bold">Total: ${total}</h2>
-
-          <button
-            onClick={onFinalizar}
-            className="mt-3 bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700"
-          >
-            Finalizar venta
-          </button>
-        </>
+      {items.length === 0 && (
+        <p className="text-blue-400/30 text-sm text-center py-4">Sin productos agregados</p>
       )}
     </div>
   );

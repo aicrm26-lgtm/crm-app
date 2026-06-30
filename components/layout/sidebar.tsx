@@ -54,13 +54,13 @@ export default function Sidebar() {
           )}
 
 
-          {/* Caja (contado): vendedor y admin */}
-          {["admin", "superadmin", "vendedor"].includes(perfil?.rol || "") && (
+          {/* Caja: vendedor, admin y cobrador */}
+          {["admin", "superadmin", "vendedor", "cobrador"].includes(perfil?.rol || "") && (
             <div
               onClick={() => router.push("/caja")}
               className={linkClass("/caja")}
             >
-              Caja
+              {esCobrador ? "Mi Caja" : "Caja"}
             </div>
           )}
 

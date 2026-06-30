@@ -6,6 +6,7 @@ import { puntoVentaService } from "@/services/punto-venta.service";
 import { sucursalService } from "@/services/sucursal.service";
 import { inventarioService } from "@/services/inventario.service";
 import { useUser } from "@/hooks/useUser";
+import { categoriaService } from "@/services/categoria.service";
 
 export default function EnvioInventarioForm({ onCreado }: { onCreado: () => void }) {
   const { perfil } = useUser();
@@ -17,9 +18,18 @@ export default function EnvioInventarioForm({ onCreado }: { onCreado: () => void
   const [notas, setNotas] = useState("");
   const [items, setItems] = useState<{ producto_id: string; cantidad: number }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showNuevoProducto, setShowNuevoProducto] = useState(false);
+  const [nuevoNombre, setNuevoNombre] = useState("");
+  const [nuevoPrecio, setNuevoPrecio] = useState("");
+  const [nuevoStock, setNuevoStock] = useState("");
+  const [nuevoCategoria, setNuevoCategoria] = useState("");
+  const [nuevaCategoriaInput, setNuevaCategoriaInput] = useState("");
+  const [categoriasBD, setCategoriasBD] = useState<string[]>([]);
+  const [creandoProducto, setCreandoProducto] = useState(false);
 
   useEffect(() => {
     productoService.getAll().then(setProductos);
+    categoriaService.getAll().then(setCategoriasBD);
     puntoVentaService.getAll().then(setPuntos);
     if (perfil?.rol === "superadmin") {
       sucursalService.getAll().then(setSucursales);
@@ -28,6 +38,51 @@ export default function EnvioInventarioForm({ onCreado }: { onCreado: () => void
 
   const agregarItem = () => {
     setItems([...items, { producto_id: "", cantidad: 1 }]);
+  };
+
+  const crearProductoRapido = async () => {
+    if (!nuevoNombre.trim() || !nuevoPrecio || !nuevoStock) return;
+    setCreandoProducto(true);
+    try {
+      const sucFinal = perfil?.rol === "superadmin" ? sucursalId : perfil?.sucursal_id;
+      // Si todavía está en el input sin confirmar, auto-confirmar
+      const categoriaFinal = nuevoCategoria === "__nueva__"
+        ? (nuevaCategoriaInput.trim() || null)
+        : (nuevoCategoria || null);
+      if (categoriaFinal) {
+        await categoriaService.create(categoriaFinal);
+        setCategoriasBD((prev) => prev.includes(categoriaFinal) ? prev : [...prev, categoriaFinal]);
+      }
+      const nuevo = await productoService.create({
+        nombre: nuevoNombre.trim(),
+        precio: Number(nuevoPrecio),
+        stock: Number(nuevoStock),
+        categoria: categoriaFinal ?? undefined,
+        sucursal_id: sucFinal || undefined,
+        imagen_url: "",
+      });
+      const prods = await productoService.getAll();
+      setProductos(prods);
+      // auto-seleccionar en última fila vacía o agregar nueva fila
+      const idNuevo = (nuevo as any)?.id || prods.find((p: any) => p.nombre === nuevoNombre.trim())?.id;
+      if (idNuevo) {
+        setItems((prev) => {
+          const lastEmpty = prev.findIndex((it) => !it.producto_id);
+          if (lastEmpty >= 0) {
+            const updated = [...prev];
+            updated[lastEmpty] = { ...updated[lastEmpty], producto_id: idNuevo };
+            return updated;
+          }
+          return [...prev, { producto_id: idNuevo, cantidad: 1 }];
+        });
+      }
+      setNuevoNombre(""); setNuevoPrecio(""); setNuevoStock(""); setNuevoCategoria(""); setNuevaCategoriaInput("");
+      setShowNuevoProducto(false);
+    } catch (err: any) {
+      alert(err?.message || "Error creando producto");
+    } finally {
+      setCreandoProducto(false);
+    }
   };
 
   const actualizarItem = (i: number, campo: "producto_id" | "cantidad", valor: string | number) => {
@@ -110,14 +165,117 @@ export default function EnvioInventarioForm({ onCreado }: { onCreado: () => void
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-blue-300/70 text-xs uppercase tracking-wider">Productos</label>
-          <button
-            type="button"
-            onClick={agregarItem}
-            className="text-xs text-blue-400 hover:text-blue-300 border border-blue-800 px-2 py-1 rounded-lg"
-          >
-            + Agregar producto
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNuevoProducto((v) => !v)}
+              className="text-xs text-amber-400 hover:text-amber-300 border border-amber-800/50 px-2 py-1 rounded-lg transition-colors"
+            >
+              {showNuevoProducto ? "✕ Cancelar" : "✦ Crear producto"}
+            </button>
+            <button
+              type="button"
+              onClick={agregarItem}
+              className="text-xs text-blue-400 hover:text-blue-300 border border-blue-800 px-2 py-1 rounded-lg transition-colors"
+            >
+              + Agregar producto
+            </button>
+          </div>
         </div>
+
+        {/* Mini formulario crear producto */}
+        {showNuevoProducto && (
+          <div className="mb-3 p-4 rounded-xl bg-[#0a1628] border border-amber-800/40 space-y-3">
+            <p className="text-amber-400/80 text-xs font-bold uppercase tracking-wider">Nuevo producto</p>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                placeholder="Nombre *"
+                value={nuevoNombre}
+                onChange={(e) => setNuevoNombre(e.target.value)}
+                className="col-span-2 bg-[#060f1e] border border-blue-900/50 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 placeholder-blue-400/30"
+              />
+              <input
+                placeholder="Precio *"
+                type="number"
+                value={nuevoPrecio}
+                onChange={(e) => setNuevoPrecio(e.target.value)}
+                className="bg-[#060f1e] border border-blue-900/50 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 placeholder-blue-400/30"
+              />
+              <input
+                placeholder="Stock *"
+                type="number"
+                value={nuevoStock}
+                onChange={(e) => setNuevoStock(e.target.value)}
+                className="bg-[#060f1e] border border-blue-900/50 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500 placeholder-blue-400/30"
+              />
+              {nuevoCategoria === "__nueva__" ? (
+                <div className="col-span-2 flex gap-2">
+                  <input
+                    placeholder="Nombre de la nueva categoría"
+                    autoFocus
+                    value={nuevaCategoriaInput}
+                    onChange={(e) => setNuevaCategoriaInput(e.target.value)}
+                    onKeyDown={async (e) => {
+                      if (e.key === "Enter" && nuevaCategoriaInput.trim()) {
+                        const cat = nuevaCategoriaInput.trim();
+                        await categoriaService.create(cat);
+                        setNuevoCategoria(cat);
+                        setCategoriasBD((prev) => prev.includes(cat) ? prev : [...prev, cat]);
+                        setNuevaCategoriaInput("");
+                      }
+                    }}
+                    className="flex-1 bg-[#060f1e] border border-amber-600/60 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-400 placeholder-blue-400/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (nuevaCategoriaInput.trim()) {
+                        const cat = nuevaCategoriaInput.trim();
+                        await categoriaService.create(cat);
+                        setNuevoCategoria(cat);
+                        setCategoriasBD((prev) => prev.includes(cat) ? prev : [...prev, cat]);
+                        setNuevaCategoriaInput("");
+                      }
+                    }}
+                    className="text-xs px-3 py-1.5 rounded-lg bg-amber-600/30 border border-amber-600/50 text-amber-300 hover:bg-amber-600/50 transition-colors"
+                  >OK</button>
+                  <button type="button" onClick={() => { setNuevoCategoria(""); setNuevaCategoriaInput(""); }} className="text-red-400/60 hover:text-red-400 px-1">✕</button>
+                </div>
+              ) : !["", "celulares", "laptops", "accesorios"].includes(nuevoCategoria) ? (
+                <div className="col-span-2 flex items-center gap-2">
+                  <span className="flex-1 px-3 py-2 rounded-xl bg-amber-600/20 border border-amber-600/40 text-amber-300 text-sm">
+                    {nuevoCategoria}
+                  </span>
+                  <button type="button" onClick={() => setNuevoCategoria("")} className="text-blue-400/60 hover:text-blue-300 text-xs px-2">Cambiar</button>
+                </div>
+              ) : (
+                <select
+                  value={nuevoCategoria}
+                  onChange={(e) => setNuevoCategoria(e.target.value)}
+                  className="col-span-2 bg-[#060f1e] border border-blue-900/50 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"
+                >
+                  <option value="">Categoría (opcional)</option>
+                  <option value="celulares">Celulares</option>
+                  <option value="laptops">Laptops</option>
+                  <option value="accesorios">Accesorios</option>
+                  {[...new Set(categoriasBD)]
+                    .filter((c) => !["celulares", "laptops", "accesorios"].includes(c))
+                    .map((c) => <option key={c} value={c}>{c}</option>)}
+                  <option value="__nueva__">＋ Crear categoría...</option>
+                </select>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={crearProductoRapido}
+              disabled={creandoProducto || !nuevoNombre.trim() || !nuevoPrecio || !nuevoStock}
+              className="w-full py-2 rounded-xl bg-amber-600/80 hover:bg-amber-500 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
+            >
+              {creandoProducto ? "Creando..." : "Crear y agregar al envío"}
+            </button>
+          </div>
+        )}
+
 
         {items.length === 0 && (
           <p className="text-blue-400/30 text-sm text-center py-3">Sin productos. Agrega uno.</p>

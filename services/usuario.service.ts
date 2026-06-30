@@ -67,6 +67,7 @@ export const usuarioService = {
     id: string,
     data: {
       email: string;
+      password?: string;
       rol: string;
       sucursal_id?: string | null;
       punto_venta_id?: string | null;

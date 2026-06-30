@@ -54,6 +54,7 @@ export async function POST(req: Request) {
     const {
       id,
       email,
+      password,
       rol,
       sucursal_id,
       punto_venta_id,
@@ -88,12 +89,13 @@ export async function POST(req: Request) {
     }
 
     // actualizar auth.users
+    const authUpdate: any = { email };
+    if (password) authUpdate.password = password;
+
     const { error: authError } =
       await supabaseAdmin.auth.admin.updateUserById(
         usuario.auth_id,
-        {
-          email,
-        }
+        authUpdate
       );
 
     if (authError) {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { productoService } from "@/services/producto.service";
 import { supabase } from "@/lib/supabase";
+import { categoriaService } from "@/services/categoria.service";
 
 export default function ProductoForm({ onSubmit, editingProducto }: any) {
   const [nombre, setNombre] = useState("");
@@ -12,6 +13,7 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
   const [categoria, setCategoria] = useState("");
   const [sucursales, setSucursales] = useState<any[]>([]);
   const [sucursalId, setSucursalId] = useState("");
+  const [categorias, setCategorias] = useState<string[]>([]);
 
   useEffect(() => {
     if (editingProducto) {
@@ -25,6 +27,7 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
 
   useEffect(() => {
     loadSucursales();
+    categoriaService.getAll().then(setCategorias);
   }, []);
 
   const loadSucursales = async () => {
@@ -92,9 +95,9 @@ export default function ProductoForm({ onSubmit, editingProducto }: any) {
             onChange={(e) => setCategoria(e.target.value)}
         >
             <option value="">Seleccionar categoría</option>
-            <option value="celulares">Celulares</option>
-            <option value="laptops">Laptops</option>
-            <option value="accesorios">Accesorios</option>
+            {categorias.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
         </select>
       </div>
 

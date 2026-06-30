@@ -6,6 +6,7 @@ export const deudaService = {
   async getAll(filtros?: {
     sucursalId?: string;
     puntoVentaId?: string;
+    tipo?: "credito" | "contado" | "todos";
   }) {
 
       // 🔥 usuario actual
@@ -29,6 +30,7 @@ export const deudaService = {
       .from("ventas")
       .select(`
         id,
+        tipo,
         numero_factura,
         created_at,
         total,
@@ -36,13 +38,21 @@ export const deudaService = {
         sucursal_id,
         punto_venta_id,
         cliente_id,
+        foto_entrega_url,
         clientes(nombre, cedula, telefono),
         sucursales(nombre),
         cuotas(*, pagos(monto)),
         venta_items(cantidad, precio, productos(nombre))
       `)
-      .eq("tipo", "credito")
-      .gt("saldo", 0);
+      ;
+
+    const tipoFiltro = filtros?.tipo ?? "credito";
+    if (tipoFiltro === "credito") {
+      query = query.eq("tipo", "credito").gt("saldo", 0);
+    } else if (tipoFiltro === "contado") {
+      query = query.eq("tipo", "contado");
+    }
+    // "todos" → sin filtro de tipo ni saldo
 
         // 🔥 vendedor → solo sus ventas
       if (perfil?.rol === "superadmin") {
@@ -80,6 +90,7 @@ export const deudaService = {
 
       return {
         id: v.id,
+        tipo: v.tipo,
         numero_factura: v.numero_factura,
         fecha: v.created_at,
         cliente_id: v.cliente_id,
@@ -95,107 +106,24 @@ export const deudaService = {
         cuotas_pagadas: pagadas.length,
         cuotas_pendientes: pendientes.length,
         cuotas,
+        foto_entrega_url: v.foto_entrega_url || null,
         items: v.venta_items || [],
       };
     });
   },
 
   async pagarCuota(
-  cuotaId: string,
-  ventaId: string,
-  monto: number,
-  metodo: string
-) {
-
-  // 🔥 info venta
-  const { data: ventaInfo } = await supabase
-    .from("ventas")
-    .select("sucursal_id, vendedor_id")
-    .eq("id", ventaId)
-    .single();
-    
-  let restante = monto;
-  let cuotaActualId = cuotaId;
-
-
-  while (restante > 0) {
-    const { data: cuota } = await supabase
-      .from("cuotas")
-      .select("*")
-      .eq("id", cuotaActualId)
-      .single();
-
-    const { data: pagos } = await supabase
-      .from("pagos")
-      .select("monto")
-      .eq("cuota_id", cuotaActualId);
-
-    const totalPagado = (pagos || []).reduce(
-      (acc: number, p: any) => acc + p.monto,
-      0
-    );
-
-    const faltante = cuota.monto - totalPagado;
-
-    if (restante >= faltante) {
-      // paga completa
-      await supabase.from("pagos").insert({
-        cuota_id: cuotaActualId,
-        venta_id: ventaId,
-        monto: faltante,
-        metodo,
-        sucursal_id: ventaInfo?.sucursal_id,
-        vendedor_id: ventaInfo?.vendedor_id,
-      });
-
-      await supabase
-        .from("cuotas")
-        .update({ estado: "pagado" })
-        .eq("id", cuotaActualId);
-
-      restante -= faltante;
-
-      const { data: siguiente } = await supabase
-        .from("cuotas")
-        .select("id")
-        .eq("venta_id", ventaId)
-        .eq("estado", "pendiente")
-        .order("numero", { ascending: true })
-        .limit(1)
-        .single();
-
-      if (!siguiente) break;
-
-      cuotaActualId = siguiente.id;
-
-    } else {
-      // abono parcial
-      await supabase.from("pagos").insert({
-        cuota_id: cuotaActualId,
-        venta_id: ventaId,
-        monto: restante,
-        metodo,
-        sucursal_id: ventaInfo?.sucursal_id,
-        vendedor_id: ventaInfo?.vendedor_id,
-      });
-
-      restante = 0;
-    }
+    cuotaId: string,
+    ventaId: string,
+    monto: number,
+    metodo: string
+  ) {
+    const { error } = await supabase.rpc("registrar_pago_cuota", {
+      p_cuota_id: cuotaId,
+      p_venta_id: ventaId,
+      p_monto: monto,
+      p_metodo: metodo,
+    });
+    if (error) throw error;
   }
-
-  // 🔥 actualizar saldo venta
-  const { data: venta } = await supabase
-    .from("ventas")
-    .select("saldo")
-    .eq("id", ventaId)
-    .single();
-    
-  if (!venta) throw new Error("Venta no encontrada");
-  const nuevoSaldo = Math.max(0, venta.saldo - monto);
-
-  await supabase
-    .from("ventas")
-    .update({ saldo: nuevoSaldo })
-    .eq("id", ventaId);
-}
 };

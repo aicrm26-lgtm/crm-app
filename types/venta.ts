@@ -17,4 +17,5 @@ export interface VentaPayload {
 
   sucursal_id?: string;
   punto_venta_id?: string;
+  foto_entrega_url?: string;
 }
