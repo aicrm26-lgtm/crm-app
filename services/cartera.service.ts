@@ -116,13 +116,15 @@ export const deudaService = {
     cuotaId: string,
     ventaId: string,
     monto: number,
-    metodo: string
+    metodo: string,
+    comprobanteUrl?: string
   ) {
     const { error } = await supabase.rpc("registrar_pago_cuota", {
       p_cuota_id: cuotaId,
       p_venta_id: ventaId,
       p_monto: monto,
       p_metodo: metodo,
+      p_comprobante_url: comprobanteUrl ?? null,
     });
     if (error) throw error;
   }

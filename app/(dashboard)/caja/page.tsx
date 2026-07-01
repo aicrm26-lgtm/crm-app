@@ -70,19 +70,19 @@ function ModalLiquidacion({ cobrador, pendiente, onClose, onConfirm }: {
 }
 
 // ─── Vista cobrador ──────────────────────────────────────────────────────────
-function VistaCobrador() {
-  const [data, setData] = useState<any>(null);
+function VistaCobrador({ preloadedData, hideKpis }: { preloadedData?: any; hideKpis?: boolean } = {}) {
+  const [data, setData] = useState<any>(preloadedData || null);
   const [tab, setTab] = useState<"cobros" | "liquidaciones">("cobros");
 
   useEffect(() => {
-    cajaService.getMiCajaCobrador().then(setData).catch(console.error);
+    if (!preloadedData) cajaService.getMiCajaCobrador().then(setData).catch(console.error);
   }, []);
 
   if (!data) return <div className="text-blue-400/40 text-sm">Cargando...</div>;
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {!hideKpis && <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl px-6 py-4">
           <p className="text-amber-300/60 text-xs uppercase tracking-wider mb-1">Por entregar</p>
           <p className="text-amber-300 font-bold text-2xl font-mono">{fmt(data.pendiente)}</p>
@@ -98,7 +98,7 @@ function VistaCobrador() {
           <p className="text-emerald-400 font-bold text-2xl font-mono">{fmt(data.totalLiquidado)}</p>
           <p className="text-blue-300/40 text-xs mt-0.5">{data.liquidaciones.length} liquidaciones</p>
         </div>
-      </div>
+      </div>}
 
       <div className="flex gap-2">
         {(["cobros", "liquidaciones"] as const).map((t) => (
@@ -237,9 +237,11 @@ export default function CajaPage() {
   const { user, perfil, loading } = useUser();
   const router = useRouter();
   const [tab, setTab] = useState<"contado" | "cobradores">("contado");
+  const [tabVendedor, setTabVendedor] = useState<"contado" | "efectivo">("efectivo");
   const [liquidandoCobrador, setLiquidandoCobrador] = useState<any>(null);
 
   const [ventas, setVentas] = useState<any[]>([]);
+  const [cajaCobrador, setCajaCobrador] = useState<any>(null);
   const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [marcando, setMarcando] = useState(false);
@@ -254,6 +256,7 @@ export default function CajaPage() {
     if (!user) { router.replace("/login"); return; }
     if (!esCobrador && !esVendedor && !esAdmin) { router.replace("/clientes"); return; }
     if (!esCobrador) loadContado();
+    if (esVendedor) cajaService.getMiCajaCobrador().then(setCajaCobrador).catch(console.error);
   }, [user, perfil, loading]);
 
   useEffect(() => {
@@ -310,6 +313,97 @@ export default function CajaPage() {
     );
   }
 
+  if (esVendedor) {
+    const totalContado = ventas.filter((v) => v.estado_caja !== "entregado").reduce((s, v) => s + (v.total || 0), 0);
+    const totalEfectivo = cajaCobrador?.pendiente || 0;
+    const totalEntregar = totalContado + totalEfectivo;
+
+    return (
+      <div className="p-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Mi Caja</h1>
+          <p className="text-blue-300/50 text-sm mt-1">Efectivo pendiente de entregar al superadmin</p>
+        </div>
+
+        {/* KPI combinado */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl px-6 py-4">
+            <p className="text-amber-300/60 text-xs uppercase tracking-wider mb-1">Total a entregar</p>
+            <p className="text-amber-300 font-bold text-2xl font-mono">{fmt(totalEntregar)}</p>
+            <p className="text-amber-300/40 text-xs mt-0.5">contado + cobros</p>
+          </div>
+          <div className="bg-[#071222] border border-blue-900/40 rounded-2xl px-6 py-4">
+            <p className="text-blue-300/50 text-xs uppercase tracking-wider mb-1">Ventas contado</p>
+            <p className="text-white font-bold text-2xl font-mono">{fmt(totalContado)}</p>
+            <p className="text-blue-300/40 text-xs mt-0.5">{ventas.filter(v => v.estado_caja !== "entregado").length} pendientes</p>
+          </div>
+          <div className="bg-[#071222] border border-blue-900/40 rounded-2xl px-6 py-4">
+            <p className="text-blue-300/50 text-xs uppercase tracking-wider mb-1">Cobros efectivo</p>
+            <p className="text-white font-bold text-2xl font-mono">{fmt(totalEfectivo)}</p>
+            <p className="text-blue-300/40 text-xs mt-0.5">{cajaCobrador?.pagos?.length || 0} abonos</p>
+          </div>
+        </div>
+
+        {/* Tabs detalle */}
+        <div className="flex gap-2">
+          {(["efectivo", "contado"] as const).map((t) => (
+            <button key={t} onClick={() => setTabVendedor(t)}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${tabVendedor === t ? "bg-blue-600 text-white" : "bg-blue-600/10 border border-blue-800 text-blue-300 hover:bg-blue-600/20"}`}
+            >
+              {t === "contado" ? "Ventas contado" : "Cobros en efectivo"}
+            </button>
+          ))}
+        </div>
+
+        {tabVendedor === "efectivo" && (cajaCobrador
+          ? <VistaCobrador preloadedData={cajaCobrador} hideKpis />
+          : <div className="text-blue-400/40 text-sm">Cargando...</div>
+        )}
+
+        {tabVendedor === "contado" && (
+          <div className="rounded-2xl border border-blue-900/40 overflow-x-auto">
+            <table className="min-w-full text-sm whitespace-nowrap">
+              <thead>
+                <tr className="bg-gradient-to-r from-[#0a1628] to-[#0d1f3c] text-blue-300/70 uppercase text-xs tracking-wider">
+                  <th className="px-4 py-3 text-left">Fecha</th>
+                  <th className="px-4 py-3 text-left">Cliente</th>
+                  <th className="px-4 py-3 text-right">Monto</th>
+                  <th className="px-4 py-3 text-center">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-blue-900/40">
+                {loadingData ? (
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">Cargando...</td></tr>
+                ) : ventas.length === 0 ? (
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">Sin ventas de contado pendientes</td></tr>
+                ) : ventas.map((v, i) => {
+                  const entregado = v.estado_caja === "entregado";
+                  return (
+                    <tr key={v.id} className={`${i % 2 === 0 ? "bg-[#060f1e]" : "bg-[#071222]"} ${entregado ? "opacity-50" : ""}`}>
+                      <td className="px-4 py-3 text-blue-300/60 text-xs">{fecha(v.created_at)}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-white font-medium">{v.clientes?.nombre || "—"}</p>
+                        <p className="text-blue-300/40 text-xs">CC {v.clientes?.cedula || "—"}</p>
+                      </td>
+                      <td className="px-4 py-3 text-right"><span className="text-amber-400 font-bold font-mono">{fmt(v.total)}</span></td>
+                      <td className="px-4 py-3 text-center">
+                        {entregado ? (
+                          <span className="inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" /> Entregado</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" /> Pendiente</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const totalPendienteContado = ventas.filter((v) => v.estado_caja !== "entregado").reduce((s, v) => s + (v.total || 0), 0);
   const totalSeleccionado = ventas.filter((v) => seleccionadas.includes(v.id)).reduce((s, v) => s + (v.total || 0), 0);
 
@@ -330,16 +424,16 @@ export default function CajaPage() {
           <button onClick={() => setTab("cobradores")}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${tab === "cobradores" ? "bg-blue-600 text-white" : "bg-blue-600/10 border border-blue-800 text-blue-300 hover:bg-blue-600/20"}`}
           >
-            Caja cobradores
+            Efectivo a recibir
           </button>
         </div>
       )}
 
-      {(tab === "contado" || esVendedor) && (
+      {tab === "contado" && (
         <>
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl px-6 py-3 text-center">
-              <p className="text-amber-300/60 text-xs uppercase tracking-wider">{esVendedor ? "Debes entregar" : "Total pendiente"}</p>
+              <p className="text-amber-300/60 text-xs uppercase tracking-wider">Total pendiente</p>
               <p className="text-amber-300 font-bold text-2xl font-mono">{fmt(totalPendienteContado)}</p>
             </div>
             {esAdmin && (
@@ -377,7 +471,7 @@ export default function CajaPage() {
                 {loadingData ? (
                   <tr><td colSpan={6} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">Cargando...</td></tr>
                 ) : ventas.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">{esVendedor ? "Sin ventas de contado pendientes" : "Sin ventas de contado"}</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-blue-400/40 bg-[#060f1e]">Sin ventas de contado</td></tr>
                 ) : ventas.map((v, i) => {
                   const entregado = v.estado_caja === "entregado";
                   return (

@@ -186,13 +186,14 @@ export default function FacturasEstado({ clienteId }: Props = {}) {
         <DeudaPagoModal
           cuota={cuotaSeleccionada}
           onClose={() => setCuotaSeleccionada(null)}
-          onConfirm={async (monto, metodo) => {
+          onConfirm={async (monto, metodo, comprobanteUrl) => {
             try {
               await deudaService.pagarCuota(
                 cuotaSeleccionada.id,
                 cuotaSeleccionada.venta_id,
                 monto,
-                metodo
+                metodo,
+                comprobanteUrl
               );
               const fresh = await load();
               setCuotaSeleccionada(null);

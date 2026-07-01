@@ -109,15 +109,15 @@ export const ventaService = {
       // 🟢 3. Si es crédito → crear cuotas
             if (data.tipo === "credito" && data.cuotas) {
             const cuotas = [];
-            const hoy = new Date();
+            const base = data.fechaInicio ? new Date(data.fechaInicio + "T12:00:00") : new Date();
 
             for (let i = 0; i < data.cuotas; i++) {
-                let fecha = new Date(hoy);
+                const fecha = new Date(base);
 
                 if (data.frecuencia === "quincenal") {
-                    fecha.setDate(fecha.getDate() + i * 15);
+                    fecha.setDate(fecha.getDate() + (i + 1) * 15);
                 } else {
-                    fecha.setMonth(fecha.getMonth() + i);
+                    fecha.setMonth(fecha.getMonth() + (i + 1));
                 }
 
                 cuotas.push({

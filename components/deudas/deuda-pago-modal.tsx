@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { supabase } from "@/lib/supabase";
 
 interface Props {
   cuota: any;
   onClose: () => void;
-  onConfirm: (monto: number, metodo: string) => void;
+  onConfirm: (monto: number, metodo: string, comprobanteUrl?: string) => void;
 }
 
 function fmt(n: number) {
@@ -17,6 +18,9 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
   const [metodo, setMetodo] = useState("efectivo");
   const [tab, setTab] = useState<"pago" | "productos" | "cuotas">("pago");
   const [loading, setLoading] = useState(false);
+  const [comprobante, setComprobante] = useState<File | null>(null);
+  const [comprobantePreview, setComprobantePreview] = useState<string | null>(null);
+  const comprobanteRef = useRef<HTMLInputElement>(null);
 
   const items: any[] = cuota.items || [];
   const cuotas: any[] = cuota.cuotas || [];
@@ -121,7 +125,7 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
                     <button
                       key={m}
                       type="button"
-                      onClick={() => setMetodo(m)}
+                      onClick={() => { setMetodo(m); if (m === "efectivo") { setComprobante(null); setComprobantePreview(null); } }}
                       className={`py-2.5 rounded-xl text-sm font-medium border transition-colors capitalize ${
                         metodo === m
                           ? "bg-blue-600 border-blue-500 text-white"
@@ -133,6 +137,56 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
                   ))}
                 </div>
               </div>
+
+              {/* Comprobante transferencia */}
+              {metodo === "transferencia" && (
+                <div>
+                  <label className="text-blue-300/60 text-xs uppercase tracking-wider block mb-1.5">
+                    Comprobante de pago
+                  </label>
+                  <input
+                    ref={comprobanteRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setComprobante(file);
+                      setComprobantePreview(URL.createObjectURL(file));
+                    }}
+                  />
+                  {comprobantePreview ? (
+                    <div className="relative">
+                      <img
+                        src={comprobantePreview}
+                        alt="Comprobante"
+                        className="w-full max-h-48 object-contain rounded-xl border border-blue-900/40 bg-[#071222]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => { setComprobante(null); setComprobantePreview(null); if (comprobanteRef.current) comprobanteRef.current.value = ""; }}
+                        className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center hover:bg-red-600/80 transition-colors"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => comprobanteRef.current?.click()}
+                      className="w-full py-8 rounded-xl border-2 border-dashed border-blue-900/60 text-blue-300/40 hover:border-blue-600/60 hover:text-blue-300/70 transition-colors flex flex-col items-center gap-2"
+                    >
+                      <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                      </svg>
+                      <span className="text-sm">Subir comprobante</span>
+                      <span className="text-xs opacity-60">foto o imagen del recibo</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -222,14 +276,26 @@ export default function DeudaPagoModal({ cuota, onClose, onConfirm }: Props) {
           </button>
           {tab === "pago" && (
             <button
-              disabled={loading || monto <= 0 || superaSaldo}
+              disabled={loading || monto <= 0 || superaSaldo || (metodo === "transferencia" && !comprobante)}
               onClick={async () => {
                 setLoading(true);
-                try { await onConfirm(monto, metodo); } finally { setLoading(false); }
+                try {
+                  let comprobanteUrl: string | undefined;
+                  if (metodo === "transferencia" && comprobante) {
+                    const ext = comprobante.name.split(".").pop() || "jpg";
+                    const path = `comprobantes/${Date.now()}.${ext}`;
+                    const { data: uploaded, error: upErr } = await supabase.storage
+                      .from("documentos")
+                      .upload(path, comprobante, { upsert: true });
+                    if (upErr) throw upErr;
+                    comprobanteUrl = supabase.storage.from("documentos").getPublicUrl(uploaded.path).data.publicUrl;
+                  }
+                  await onConfirm(monto, metodo, comprobanteUrl);
+                } finally { setLoading(false); }
               }}
               className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-colors text-sm"
             >
-              {loading ? "Procesando..." : `Confirmar $${fmt(monto)}`}
+              {loading ? "Subiendo..." : `Confirmar $${fmt(monto)}`}
             </button>
           )}
         </div>

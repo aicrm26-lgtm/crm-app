@@ -437,7 +437,8 @@ CREATE OR REPLACE FUNCTION registrar_pago_cuota(
   p_cuota_id uuid,
   p_venta_id uuid,
   p_monto numeric,
-  p_metodo text
+  p_metodo text,
+  p_comprobante_url text DEFAULT NULL
 ) RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$
 DECLARE
   v_sucursal_id uuid;
@@ -462,8 +463,8 @@ BEGIN
 
   v_faltante := v_cuota_monto - v_total_pagado_cuota;
 
-  INSERT INTO pagos(cuota_id, venta_id, monto, metodo, sucursal_id, vendedor_id, cobrado_por)
-  VALUES (p_cuota_id, p_venta_id, p_monto, p_metodo, v_sucursal_id, v_vendedor_id, v_cobrador_id);
+  INSERT INTO pagos(cuota_id, venta_id, monto, metodo, sucursal_id, vendedor_id, cobrado_por, comprobante_url)
+  VALUES (p_cuota_id, p_venta_id, p_monto, p_metodo, v_sucursal_id, v_vendedor_id, v_cobrador_id, p_comprobante_url);
 
   IF p_monto >= v_faltante THEN
     UPDATE cuotas SET estado = 'pagado' WHERE id = p_cuota_id;
@@ -518,8 +519,10 @@ RETURNS TABLE(
     COALESCE((SELECT SUM(l.monto) FROM liquidaciones l WHERE l.cobrador_id = u.id), 0) AS pendiente
   FROM usuarios u
   LEFT JOIN pagos p ON p.cobrado_por = u.id
-  WHERE u.rol = 'cobrador'
-  GROUP BY u.id, u.nombre, u.email, u.sucursal_id;
+  WHERE u.rol IN ('cobrador', 'vendedor')
+  GROUP BY u.id, u.nombre, u.email, u.sucursal_id
+  HAVING COALESCE(SUM(p.monto) FILTER (WHERE p.metodo = 'efectivo'), 0) > 0
+      OR COALESCE((SELECT SUM(l.monto) FROM liquidaciones l WHERE l.cobrador_id = u.id), 0) > 0;
 $$;
 
 -- ============================================================
