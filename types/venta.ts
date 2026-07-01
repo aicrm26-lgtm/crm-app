@@ -14,6 +14,7 @@ export interface VentaPayload {
   cuotas?: number;
   frecuencia?: string;
   valorCuota?: number;
+  fechaInicio?: string;
 
   sucursal_id?: string;
   punto_venta_id?: string;
